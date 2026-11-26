@@ -22,6 +22,11 @@ commitot, és hozz létre hozzá Release-t.
 - A bevetési adat csak adminisztrátor által kijelölt irányítógépen tárolódik, legfeljebb 12 órán át;
   kijelentkezéskor vagy a kijelölés visszavonásakor törlődik.
 
+**Javítás**
+- Offline kliens: kijelentkezéskor előbb leállnak a háttérlekérdezések, és a helyi másolat nem töltődhet újra;
+  a felület régi JS/CSS-verziói törlődnek a böngészőből; a CORS nélküli térképszolgáltatók csempéit a böngésző
+  nem kéri le kétszer.
+
 **Biztonság**
 - Új és cserélt jelszó legfeljebb 72 bájt lehet. A bcrypt csak az első 72 bájtot használja, így egy gyenge eleje és
   „erős” vége átment volna az ellenőrzésen. Az induláskori `ADMIN_PASSWORD`-ellenőrzés ezt nem nézi.

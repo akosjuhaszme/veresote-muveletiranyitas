@@ -5,6 +5,8 @@
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
+const pollIntervalIds = [];
+
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -276,6 +278,8 @@ function showTab(name) {
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 $("#btnAlerts").addEventListener("click", () => { showTab("alerts"); panel.classList.add("open"); });
 $("#btnLogout").addEventListener("click", run(async () => {
+  pollIntervalIds.forEach((id) => clearInterval(id));
+  pollIntervalIds.length = 0;
   await clearOfflineData();  // a helyi adatmásolat ne maradjon a gépen
   await api("/api/auth/logout", {method: "POST"}); location.href = "/login";
 }));
@@ -451,8 +455,8 @@ async function boot() {
   else { S.mission = null; renderMission(); await loadZelloUsers(); }
   renderSwitcher();
   await renderMissionList();
-  setInterval(run(tick), 10_000);
-  setInterval(run(refreshCoverageIfLive), 60_000);
+  pollIntervalIds.push(setInterval(run(tick), 10_000));
+  pollIntervalIds.push(setInterval(run(refreshCoverageIfLive), 60_000));
   setInterval(() => { if (S.play.live) updateTooltips(); }, 5_000);
 }
 

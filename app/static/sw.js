@@ -24,6 +24,8 @@ const API_CACHEABLE = [
 ];
 const TILE_HOSTS = /(^|\.)(tile\.openstreetmap\.org|tile\.opentopomap\.org|arcgisonline\.com|arcgis\.com|maps\.eox\.at|lechnerkozpont\.hu)$/;
 const CDN_HOSTS = /^(unpkg\.com|cdn\.jsdelivr\.net)$/;
+let apiStoreBlockedUntil = 0;
+const corsFailedHosts = new Set();
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -36,7 +38,10 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("message", (e) => {
   // kijelentkezés / belépési oldal: a helyi adatmásolat törlése
-  if (e.data && e.data.type === "clear-data") e.waitUntil(caches.delete(API));
+  if (e.data && e.data.type === "clear-data") {
+    apiStoreBlockedUntil = Date.now() + 15000;
+    e.waitUntil(caches.delete(API));
+  }
 });
 
 async function networkFirst(req, cacheName, {mark = false, store = true} = {}) {
@@ -86,7 +91,9 @@ async function networkFirst(req, cacheName, {mark = false, store = true} = {}) {
     if (allow === null) {
       await caches.delete(API);
     } else if (Number.isFinite(expires) && expires > Date.now() / 1000) {
-      try { await cache.put(req, res.clone()); } catch (err) { console.warn("API-gyorsítótár mentése sikertelen:", err); }
+      if (Date.now() >= apiStoreBlockedUntil) {
+        try { await cache.put(req, res.clone()); } catch (err) { console.warn("API-gyorsítótár mentése sikertelen:", err); }
+      }
     } else {
       await cache.delete(req);
     }
@@ -115,7 +122,22 @@ async function cacheFirst(req, cacheName) {
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok || res.type === "opaque") {
-    try { await cache.put(req, res.clone()); } catch (err) { console.warn("Statikus gyorsítótár mentése sikertelen:", err); }
+    try {
+      await cache.put(req, res.clone());
+      const url = new URL(req.url);
+      if (url.origin === self.location.origin && url.pathname.startsWith("/static/")) {
+        try {
+          for (const entry of await cache.keys()) {
+            const entryUrl = new URL(entry.url);
+            if (entryUrl.origin === url.origin
+              && entryUrl.pathname === url.pathname
+              && entryUrl.search !== url.search) {
+              await cache.delete(entry);
+            }
+          }
+        } catch (err) { console.warn("Shell-cache verzióinak törlése sikertelen:", err); }
+      }
+    } catch (err) { console.warn("Statikus gyorsítótár mentése sikertelen:", err); }
   }
   return res;
 }
@@ -123,6 +145,16 @@ async function cacheFirst(req, cacheName) {
 let tilePuts = 0;
 async function tile(req) {
   const cache = await caches.open(TILES);
+  const hostname = new URL(req.url).hostname;
+  if (corsFailedHosts.has(hostname)) {
+    try {
+      return await fetch(req);
+    } catch (fallbackErr) {
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      throw fallbackErr;
+    }
+  }
   try {
     const res = await fetch(new Request(req.url, {mode: "cors", credentials: "omit"}));
     if (res.ok && res.type !== "opaque") {
@@ -139,7 +171,9 @@ async function tile(req) {
     return res;
   } catch {
     try {
-      return await fetch(req);
+      const res = await fetch(req);
+      corsFailedHosts.add(hostname);
+      return res;
     } catch (fallbackErr) {
       const hit = await cache.match(req);
       if (hit) return hit;
