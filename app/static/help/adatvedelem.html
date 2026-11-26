@@ -15,7 +15,7 @@
 </div></header>
 <main class="wrap">
 
-<p class="small">Hatályos: 2026. november 26-tól · Verzió: 1.2 (kiegészítve: visszajelzések továbbítása a fejlesztőkhöz GitHubon; 1.1: visszajelzés-képernyőképek, Zello-fiók létrehozása)</p>
+<p class="small">Hatályos: 2026. november 26-tól · Verzió: 1.2 (kiegészítve: visszajelzések továbbítása a fejlesztőkhöz GitHubon; offline másolat csak kijelölt irányítógépen; 1.1: visszajelzés-képernyőképek, Zello-fiók létrehozása)</p>
 
 <div class="box">Röviden: a keresés alatt a Zello alkalmazáson keresztül látjuk a keresők helyét, hogy biztonságosan
   és hatékonyan irányíthassuk a keresést. Helyadatot <b>csak aktív bevetés alatt</b> és <b>csak a résztvevőkről</b>
@@ -120,6 +120,10 @@
 <ul>
   <li>A felület csak <b>bejelentkezés után</b> és titkosított kapcsolaton (HTTPS) érhető el. A jelszavakat
     visszafejthetetlen formában (bcrypt) tároljuk.</li>
+  <li>Szerver- vagy netkiesés esetére a megnyitott bevetés utolsó állapota (térkép, keresők, nyomvonalak, szektorok,
+    napló) <b>csak az adminisztrátor által kijelölt irányítógépeken</b> tárolódik, legfeljebb 12 órán át; lejárat után
+    soha nem jelenik meg. Kijelentkezéskor, a belépési oldal megnyitásakor és a kijelölés visszavonásakor törlődik.
+    Más eszközökön bevetési adat nem tárolódik.</li>
   <li>A belépési próbálkozások száma korlátozott. Jelszócsere vagy letiltás után minden munkamenet megszűnik.</li>
   <li>A hozzáférési kulcsok nem kerülnek a naplókba. Minden irányító saját fiókkal dolgozik, így nyomon követhető, ki mit csinált.</li>
 </ul>

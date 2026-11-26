@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth import (check_password_strength, current_user, hash_password, password_fingerprint, throttle,
                       user_throttle, verify_password)
 from app.db import get_db
+from app.api.devices import trusted_device
 from app.models import AppUser
 
 log = logging.getLogger(__name__)
@@ -73,8 +74,9 @@ def _me(user: AppUser) -> dict:
 
 
 @router.get("/me")
-def me(user: AppUser = Depends(current_user)) -> dict:
-    return _me(user)
+def me(request: Request, db: Session = Depends(get_db), user: AppUser = Depends(current_user)) -> dict:
+    device = trusted_device(request, db)
+    return {**_me(user), "offline_device": device.name if device is not None else None}
 
 
 class PasswordChangeIn(BaseModel):

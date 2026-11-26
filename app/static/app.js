@@ -33,6 +33,7 @@ const fmtArea = (m2) => m2 == null ? "–" : (m2 >= 10000 ? `${(m2 / 10000).toFi
 const nowS = () => Date.now() / 1000;
 
 function toast(msg, isErr = false, ms = 0) {
+  if (isErr && typeof conn !== "undefined" && conn.offline && msg === "Nincs kapcsolat a szerverrel") return;  // a sáv jelzi
   const t = $("#toast");
   t.textContent = msg;
   t.className = "toast" + (isErr ? " err" : "");
@@ -41,11 +42,50 @@ function toast(msg, isErr = false, ms = 0) {
   toast._t = setTimeout(() => (t.hidden = true), ms || (isErr ? 6000 : 3500));
 }
 
+// ---- kapcsolat a szerverrel (magas rendelkezésre állás, 1. lépés): kiesés alatt az utolsó ismert állapot
+// látszik (a service worker adja), a sáv jelzi; visszatéréskor teljes újratöltés
+const conn = {offline: false, since: null, lastData: null};
+function setOffline(off, dataDate) {
+  if (dataDate) conn.lastData = dataDate;
+  if (off === conn.offline) { if (off) updateOfflineBar(); return; }
+  conn.offline = off;
+  conn.since = off ? Date.now() : null;
+  document.body.classList.toggle("offline", off);
+  updateOfflineBar();
+  if (!off) {
+    toast("Kapcsolat helyreállt – frissítés…");
+    S.tracksSince = null; S.tracks = {};
+    setTimeout(() => { try { tick && run(tick)(); } catch (e) { /* még nincs betöltve */ } }, 50);
+  }
+}
+function updateOfflineBar() {
+  const bar = document.getElementById("offlineBar");
+  if (!bar) return;
+  bar.hidden = !conn.offline;
+  if (!conn.offline) return;
+  const t = conn.lastData ? new Date(conn.lastData) : null;
+  bar.textContent = "⚠ Nincs kapcsolat a szerverrel – az utolsó ismert állapot látszik"
+    + (t && !isNaN(t) ? ` (${t.toLocaleTimeString("hu-HU", {hour: "2-digit", minute: "2-digit"})})` : "")
+    + ". Módosítás most nem menthető. Újrapróbálás folyamatosan…";
+}
+const OFFLINE_MSG = "Nincs kapcsolat a szerverrel – a módosítás nem mentődött. Próbáld újra, ha visszajött a kapcsolat.";
+
 async function api(path, opts = {}) {
   const headers = {"X-Requested-With": "zello-sar", ...(opts.headers || {})};
   let body = opts.body;
   if (body && !(body instanceof FormData)) { headers["Content-Type"] = "application/json"; body = JSON.stringify(body); }
-  const r = await fetch(path, {method: opts.method || "GET", headers, body, credentials: "same-origin"});
+  const method = opts.method || "GET";
+  let r;
+  try {
+    r = await fetch(path, {method, headers, body, credentials: "same-origin"});
+  } catch (netErr) {  // nincs hálózat / szerver, és helyi másolat sincs
+    setOffline(true);
+    const err = new Error(method === "GET" ? "Nincs kapcsolat a szerverrel" : OFFLINE_MSG);
+    err.isApi = true; err.offline = true;
+    throw err;
+  }
+  if (r.headers.get("X-Offline-Cache") === "1") setOffline(true, r.headers.get("X-Offline-Date"));
+  else if (conn.offline && r.ok) setOffline(false);
   if (r.status === 401) { location.href = "/login"; throw new Error("Bejelentkezés szükséges"); }
   const data = await r.json().catch(() => null);
   if (!r.ok) {
@@ -72,11 +112,27 @@ window.addEventListener("error", (e) => reportClientError(e.message, e.filename,
 window.addEventListener("unhandledrejection", (e) => reportClientError(`Promise: ${e.reason?.message || e.reason}`, null, null, e.reason?.stack));
 const run = (fn) => async (...a) => {
   try { await fn(...a); } catch (e) {
-    console.error(e); toast(e.message, true);
+    console.error(e);
+    // kiesés alatt a háttérfrissítések hibáit a sáv jelzi, nem kell minden 10 mp-ben hibaüzenet
+    if (e.offline && e.message !== OFFLINE_MSG) return;
+    toast(e.message, true);
     // a szerver által adott, várt hibaüzenetek (pl. "Már van aktív bevetés") nem programhibák
     if (!e.isApi) reportClientError(e.message, "run", null, e.stack);
   }
 };
+
+// ---- service worker: offline-képes kliens (csak biztonságos kapcsolaton – HTTPS vagy localhost)
+async function clearOfflineData() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    reg?.active?.postMessage({type: "clear-data"});
+    if (window.caches) await caches.delete("zsar-api-v2");
+  } catch (e) { /* nem baj */ }
+}
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("Service worker nem indult:", e));
+}
+window.addEventListener("online", () => { if (conn.offline) run(tick)(); });
 
 // ---------------------------------------------------------------- állapot
 const S = {
@@ -219,7 +275,10 @@ function showTab(name) {
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 $("#btnAlerts").addEventListener("click", () => { showTab("alerts"); panel.classList.add("open"); });
-$("#btnLogout").addEventListener("click", run(async () => { await api("/api/auth/logout", {method: "POST"}); location.href = "/login"; }));
+$("#btnLogout").addEventListener("click", run(async () => {
+  await clearOfflineData();  // a helyi adatmásolat ne maradjon a gépen
+  await api("/api/auth/logout", {method: "POST"}); location.href = "/login";
+}));
 
 // ---------------------------------------------------------------- bevetés betöltése
 const participant = (u) => S.mission?.participants.find((p) => p.zello_username === u);
@@ -378,7 +437,7 @@ async function boot() {
   S.isAdmin = !!me.is_admin;
   S.me = me;
   if (me.must_change_password) { await openAccount(true); return; }  // ideiglenes jelszó: előbb csere
-  $("#whoami").textContent = `Belépve: ${me.username}${me.is_admin ? " (admin)" : ""}`;
+  $("#whoami").textContent = `Belépve: ${me.username}${me.is_admin ? " (admin)" : ""}${me.offline_device ? " · kijelölt offline-gép" : ""}`;
   document.querySelectorAll(".admin-only").forEach((e) => { e.hidden = !S.isAdmin; });
   await loadStatus();
   map.setView(S.status.config.map_center, 14);
@@ -1649,7 +1708,10 @@ async function openAccount(force = false) {
   $("#formPassword").reset();
   $("#accTemp").hidden = true;
   if (!d.open) d.showModal();
-  if (S.isAdmin && !force) await renderUsers();
+  if (S.isAdmin && !force) {
+    await renderUsers();
+    await renderDevices();
+  }
 }
 $("#dlgAccount").addEventListener("cancel", (e) => { if (e.target.dataset.force) e.preventDefault(); });
 $("#btnAccount").addEventListener("click", run(() => openAccount(false)));
@@ -1698,6 +1760,32 @@ async function renderUsers() {
         })}, "Törlés")));
   }));
 }
+async function renderDevices() {
+  const devices = await api("/api/devices");
+  const act = (fn) => run(async () => { await fn(); await renderDevices(); });
+  $("#accDeviceList").replaceChildren(...devices.map((d) =>
+    el("div", {class: "item"},
+      el("div", {class: "head"}, el("b", {}, d.name),
+        d.this_device ? el("span", {class: "small muted"}, "(ez a gép)") : null,
+        d.revoked ? el("span", {class: "small muted"}, "visszavonva") : null),
+      el("div", {class: "meta"},
+        el("span", {}, `Kijelölve: ${accDate(d.created_at)}`),
+        el("span", {}, `Utoljára észlelve: ${accDate(d.last_seen_at)}`)),
+      el("button", {class: "btn small danger", type: "button", onclick: act(async () => {
+        if (!confirm(`Visszavonod a(z) „${d.name}” gép kijelölését?`)) return;
+        await api(`/api/devices/${d.id}`, {method: "DELETE"});
+        if (d.this_device) await clearOfflineData();  // ezen a gépen azonnal törlődjön a helyi másolat
+      })}, "Visszavonás"))));
+}
+$("#btnTrustDevice").addEventListener("click", run(async () => {
+  const name = prompt("Mi legyen a kijelölt gép neve?");
+  if (name === null) return;
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > 64) { toast("A gép neve 1–64 karakter legyen.", true); return; }
+  if (!confirm("Ezen a gépen internetkimaradás esetén legfeljebb 12 órán át tárolódik az utolsó bevetési állapot, a keresők helyzetével együtt. Kijelölöd ezt a gépet?")) return;
+  await api("/api/devices", {method: "POST", body: {name: trimmed}});
+  await renderDevices();
+}));
 $("#formNewUser").addEventListener("submit", run(async (e) => {
   e.preventDefault();
   const f = e.target;

@@ -30,6 +30,20 @@ class AppUser(Base):
     last_login_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
+class TrustedDevice(Base):
+    """Adminisztrátor által kijelölt offline-irányítógép."""
+
+    __tablename__ = "trusted_device"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[int] = mapped_column(Integer, default=now_ts)
+    last_seen_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class Mission(Base):
     __tablename__ = "mission"
 

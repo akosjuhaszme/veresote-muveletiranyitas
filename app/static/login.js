@@ -18,3 +18,9 @@
 fetch("/healthz", {credentials: "omit"}).then((r) => r.json()).then((d) => {
   if (d && d.label) document.getElementById("appVersion").textContent = `Verzió: v${d.label}`;
 }).catch(() => {});
+
+// a belépési oldalon az előző munkamenet helyi adatmásolata törlődik (közös gépen se maradjon ott)
+try {
+  if (window.caches) caches.delete("zsar-api-v2");
+  navigator.serviceWorker?.getRegistration().then((reg) => reg?.active?.postMessage({type: "clear-data"})).catch(() => {});
+} catch (e) { /* nem baj */ }

@@ -27,3 +27,14 @@ def test_pages_reference_hashed_assets_and_revalidate() -> None:
         # változatlan fájl: ETag-gel 304 (olcsó újraellenőrzés)
         assert c.get("/static/app.js", headers={"If-None-Match": js.headers["etag"]}).status_code == 304
         assert c.get("/static/style.css").headers["cache-control"] == "no-cache"
+
+
+def test_service_worker_served_from_root_with_own_csp() -> None:
+    """Offline-képes kliens (HA 1. lépés): a service worker a gyökérről, gyorsítótár nélkül, saját CSP-vel."""
+    with TestClient(create_app(make_settings(), MockZelloClient(), start_background=False)) as c:
+        r = c.get("/sw.js")  # belépés nélkül is (a böngésző a regisztrációkor kéri)
+        assert r.status_code == 200 and r.headers["content-type"].startswith("application/javascript")
+        assert r.headers["cache-control"] == "no-cache"
+        assert r.headers["content-security-policy"] == "default-src 'none'; connect-src 'self' https:"
+        assert "clear-data" in r.text and 'req.method !== "GET"' in r.text  # módosító kérést nem tárol
+        assert "X-Offline-Allow" in r.text

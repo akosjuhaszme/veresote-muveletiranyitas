@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import logging
 import re
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -19,6 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import Scope
 
 from app.api import auth as auth_api
+from app.api import devices as devices_api
 from app.api import drone as drone_api
 from app.api import feedback as feedback_api
 from app.api import radiolog as radiolog_api
@@ -30,6 +32,7 @@ from app.services.w3w import create_w3w_client
 from app.services.transcribe import create_transcriber
 from app.zello.dispatch import create_dispatcher
 from app.auth import ensure_initial_admin, session_user
+from app.api.devices import trusted_device
 from app.config import Settings, get_settings
 from app.db import init_engine, session_factory
 from app.logging_setup import setup_logging
@@ -185,6 +188,19 @@ def create_app(settings: Settings | None = None, zello_client: ZelloClient | Non
             too_big = True
         resp: Response = (Response("A kérés túl nagy.", status_code=413) if too_big
                           else await call_next(request))
+        if "X-Offline-Allow" in resp.headers:
+            del resp.headers["X-Offline-Allow"]
+        if (request.method == "GET" and request.url.path.startswith("/api/")
+                and resp.status_code == 200 and request.cookies.get("zsar_device")):
+            def offline_allowed() -> bool:
+                with session_factory()() as db:
+                    return session_user(request, db) is not None and trusted_device(request, db) is not None
+
+            if await run_in_threadpool(offline_allowed):
+                settings = request.app.state.settings
+                resp.headers["X-Offline-Allow"] = str(
+                    int(time.time()) + min(12, settings.session_max_age_hours) * 3600
+                )
         # MINDEN válaszon (hiba, átirányítás, statikus fájl is): ne indexelje / archiválja semmilyen robot
         resp.headers["X-Robots-Tag"] = X_ROBOTS_TAG
         # A cím (és pl. a pilóta-token) ne szivárogjon linkeken / csempekéréseken át. Az OSM-csempék
@@ -203,6 +219,7 @@ def create_app(settings: Settings | None = None, zello_client: ZelloClient | Non
     app.include_router(auth_api.router)
     app.include_router(system_api.router)
     app.include_router(users_api.router)
+    app.include_router(devices_api.router)
     app.include_router(missions_api.router)
     app.include_router(w3w_api.router)
     app.include_router(feedback_api.router)
@@ -230,6 +247,14 @@ def create_app(settings: Settings | None = None, zello_client: ZelloClient | Non
     @app.get("/pilot/{token}", include_in_schema=False)
     def pilot_page(token: str) -> HTMLResponse:
         return _page("pilot.html", cache="no-store")  # (Referrer-Policy: no-referrer mindenhol – a token ne szivárogjon)
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> Response:
+        """Offline-képes kliens (magas rendelkezésre állás, 1. lépés). A gyökérről szolgáljuk ki, hogy az egész
+        oldalra érvényes legyen. Saját CSP: a már megnézett térképcsempéket is el kell tudnia kérni (https)."""
+        return Response((STATIC_DIR / "sw.js").read_bytes(), media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache",
+                                 "Content-Security-Policy": "default-src 'none'; connect-src 'self' https:"})
 
     @app.get("/login", include_in_schema=False)
     def login_page() -> HTMLResponse:

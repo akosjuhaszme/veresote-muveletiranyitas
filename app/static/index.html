@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <div id="offlineBar" class="offline-bar" role="status" aria-live="polite" hidden></div>
   <header class="topbar">
     <button id="btnPanel" class="icon-btn" aria-label="Panel megnyitása" aria-controls="panel" aria-expanded="false">☰</button>
     <div class="title">
@@ -232,6 +233,10 @@
       </form>
       <div id="accTemp" class="temp-pw" hidden></div>
       <div id="accUserList" class="list"></div>
+      <h4>Offline-gépek</h4>
+      <p class="small muted">Kijelölt irányítógépen legfeljebb 12 órán át elérhető marad az utolsó bevetési állapot internetkimaradáskor.</p>
+      <button class="btn small primary" type="button" id="btnTrustDevice">Ez a gép legyen kijelölt irányítógép</button>
+      <div id="accDeviceList" class="list"></div>
     </section>
   </dialog>
 

@@ -11,9 +11,16 @@ commitot, és hozz létre hozzá Release-t.
 ## 2026.11.26
 
 **Új**
-- Új visszajelzésből automatikusan GitHub-issue lesz a fejlesztők privát repójában (`visszajelzés` címkével).
-  Csak a szöveg, kategória, felhasználónév, verzió kerül át; a bevetés neve és a képek nem.
+- Új visszajelzésből automatikusan GitHub-issue lesz a fejlesztők privát repójában (`visszajelzés` címkével), így
+  nem kell kézzel átvinni. Csak a szöveg, kategória, felhasználónév, verzió kerül át; a bevetés neve és a képek nem.
   Bekapcsolás: `GITHUB_FEEDBACK_TOKEN` + `GITHUB_FEEDBACK_REPO`. Adatkezelési tájékoztató 1.2.
+- Offline-képes kliens: szerver- vagy netkieséskor az utolsó ismert állapot látszik, narancssárga sáv jelzi a
+  kapcsolat hiányát, a módosítások ilyenkor nem menthetők.
+- Offline mód 502/503/504 válasznál és 8 másodperces időtúllépéskor is.
+
+**Adatvédelem**
+- A bevetési adat csak adminisztrátor által kijelölt irányítógépen tárolódik, legfeljebb 12 órán át;
+  kijelentkezéskor vagy a kijelölés visszavonásakor törlődik.
 
 **Biztonság**
 - Új és cserélt jelszó legfeljebb 72 bájt lehet. A bcrypt csak az első 72 bájtot használja, így egy gyenge eleje és
