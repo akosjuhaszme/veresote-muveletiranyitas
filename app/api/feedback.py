@@ -8,7 +8,7 @@ import logging
 import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.auth import current_user, require_admin
 from app.db import get_db
 from app.models import AppUser, Feedback, FeedbackImage, Mission
+from app.services import github_issues
 from app.services.images import image_response, read_upload
 from app.version import version_string
 from app.services.usage import CLIENT_FEATURES, summary, track
@@ -38,11 +39,12 @@ def _dict(f: Feedback) -> dict[str, Any]:
     return {"id": f.id, "mission_id": f.mission_id, "mission_name": f.mission_name, "category": f.category,
             "category_label": CATEGORIES.get(f.category, f.category), "text": f.text, "context": f.context,
             "author": f.author, "created_at": f.created_at, "images": [i.id for i in f.images],
-            "app_version": f.app_version}
+            "app_version": f.app_version, "issue_number": f.issue_number}
 
 
 @router.post("/feedback", status_code=201)
-def add_feedback(body: FeedbackIn, db: Session = Depends(get_db), user: AppUser = Depends(current_user)) -> dict:
+def add_feedback(body: FeedbackIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db),
+                 user: AppUser = Depends(current_user)) -> dict:
     m = db.get(Mission, body.mission_id) if body.mission_id else None
     if body.mission_id and m is None:
         raise HTTPException(400, "Ismeretlen bevetés")
@@ -51,6 +53,9 @@ def add_feedback(body: FeedbackIn, db: Session = Depends(get_db), user: AppUser 
     db.add(f)
     db.commit()
     track(db, "feedback")
+    settings = request.app.state.settings
+    if github_issues.enabled(settings):  # értesítés a fejlesztőknek (háttérben, a válasz nem vár rá)
+        background.add_task(github_issues.send_feedback_issue, settings, f.id)
     return _dict(f)
 
 

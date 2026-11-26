@@ -10,6 +10,11 @@ commitot, és hozz létre hozzá Release-t.
 
 ## 2026.11.26
 
+**Új**
+- Új visszajelzésből automatikusan GitHub-issue lesz a fejlesztők privát repójában (`visszajelzés` címkével).
+  Csak a szöveg, kategória, felhasználónév, verzió kerül át; a bevetés neve és a képek nem.
+  Bekapcsolás: `GITHUB_FEEDBACK_TOKEN` + `GITHUB_FEEDBACK_REPO`. Adatkezelési tájékoztató 1.2.
+
 **Biztonság**
 - Új és cserélt jelszó legfeljebb 72 bájt lehet. A bcrypt csak az első 72 bájtot használja, így egy gyenge eleje és
   „erős” vége átment volna az ellenőrzésen. Az induláskori `ADMIN_PASSWORD`-ellenőrzés ezt nem nézi.

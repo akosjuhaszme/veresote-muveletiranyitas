@@ -56,7 +56,7 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
     "app_user": {"must_change_password": "BOOLEAN NOT NULL DEFAULT 0", "disabled": "BOOLEAN NOT NULL DEFAULT 0",
                  "last_login_at": "INTEGER"},
     "poi": {"found_by": "VARCHAR(200)", "found_at": "INTEGER"},
-    "feedback": {"app_version": "VARCHAR(40)"},
+    "feedback": {"app_version": "VARCHAR(40)", "issue_number": "INTEGER"},
 }
 
 

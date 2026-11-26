@@ -102,6 +102,12 @@ class Settings(BaseSettings):
     w3w_language: str = Field(default="hu", alias="W3W_LANGUAGE")
     w3w_base_url: str = Field(default="https://api.what3words.com/v3", alias="W3W_BASE_URL")
 
+    # --- visszajelzés → GitHub-issue (opcionális) ---
+    # Szűk, „fine-grained” token: csak egy repó, csak Issues: Read and write. Üresen a funkció ki van kapcsolva.
+    github_feedback_token: SecretStr = Field(default=SecretStr(""), alias="GITHUB_FEEDBACK_TOKEN")
+    github_feedback_repo: str = Field(default="", pattern=r"^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?$",
+                                      alias="GITHUB_FEEDBACK_REPO")  # pl. szervezet/repo
+
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
     # tartós naplófájl mappája (Dockerben /data/logs); üresen csak konzolra naplóz
     log_dir: str = Field(default="", alias="LOG_DIR")

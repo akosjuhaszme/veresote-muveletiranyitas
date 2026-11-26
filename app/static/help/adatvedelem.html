@@ -15,7 +15,7 @@
 </div></header>
 <main class="wrap">
 
-<p class="small">Hatályos: 2026. november 22-től · Verzió: 1.1 (kiegészítve: visszajelzés-képernyőképek, Zello-fiók létrehozása)</p>
+<p class="small">Hatályos: 2026. november 26-tól · Verzió: 1.2 (kiegészítve: visszajelzések továbbítása a fejlesztőkhöz GitHubon; 1.1: visszajelzés-képernyőképek, Zello-fiók létrehozása)</p>
 
 <div class="box">Röviden: a keresés alatt a Zello alkalmazáson keresztül látjuk a keresők helyét, hogy biztonságosan
   és hatékonyan irányíthassuk a keresést. Helyadatot <b>csak aktív bevetés alatt</b> és <b>csak a résztvevőkről</b>
@@ -103,6 +103,10 @@
     <td>Csak a böngésző IP-címe és a nézett térképrészlet. Kereső-adat nem kerül hozzájuk.</td></tr>
   <tr><td>Tárhely-, illetve alagútszolgáltató (pl. VPS-szolgáltató, Cloudflare)</td><td>A rendszer futtatása, elérhetővé tétele</td>
     <td>Az adatok áthaladnak rajtuk vagy náluk tárolódnak, titkosított kapcsolaton (HTTPS).</td></tr>
+  <tr><td><b>GitHub Inc.</b> (USA) – ha be van kapcsolva</td><td>A visszajelzések eljuttatása a fejlesztőkhöz</td>
+    <td>Új visszajelzésnél a szövege, kategóriája, a beküldő felhasználóneve és a verziószám egy privát (nem nyilvános)
+      fejlesztői tárolóba kerül. A bevetés neve és a képernyőképek <b>nem</b> kerülnek oda. Ezért a visszajelzés szövegébe
+      ne írj nevet, telefonszámot vagy helyadatot.</td></tr>
   <tr><td>Google Maps</td><td>Navigációs link a keresőnek</td>
     <td>Csak ha a kereső a linkre koppint: a célpont koordinátája.</td></tr>
 </table>
