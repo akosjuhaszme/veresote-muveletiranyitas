@@ -1,0 +1,40 @@
+# Változásnapló
+
+Minden telepített kiadásnak van verziószáma (ÉÉÉÉ.HH.NN, azonos napon több kiadásnál .2, .3 …). A szám az
+`app/version.py`-ban van, és a felületen a belépési oldalon, a panel alján, a visszajelzés ablakban és a `/healthz`
+végponton látszik, a pontos commit-azonosítóval együtt. Minden kiadás git-címkét (`v2026.11.26`) és GitHub Release-t
+kap. A visszajelzések eltárolják, melyik verzióban írták őket.
+
+Új kiadáskor: léptesd az `APP_VERSION`-t, írd ide a változásokat (PR-ekkel), telepítés után címkézd a telepített
+commitot, és hozz létre hozzá Release-t.
+
+## 2026.11.26
+
+**Biztonság**
+- Új és cserélt jelszó legfeljebb 72 bájt lehet. A bcrypt csak az első 72 bájtot használja, így egy gyenge eleje és
+  „erős” vége átment volna az ellenőrzésen. Az induláskori `ADMIN_PASSWORD`-ellenőrzés ezt nem nézi.
+- Dokumentáció: a drónkép RTMP-je titkosítatlan, a 1935/TCP csak bevetés idejére legyen nyitva, gyanúnál „Új kulcs”.
+
+## 2026.11.22
+
+Az első tesztüzemi kiadás és a tesztelők visszajelzéseinek javításai.
+
+**Új**
+- Verziószám kiírása: belépési oldal, panel, visszajelzés ablak, `/healthz`.
+- Zello-fiók létrehozása az appból, a webkonzol nélkül.
+- Nyom / talált tárgy adatlap: ki találta, mikor, megjegyzés, fotók.
+- Visszajelzéshez képernyőkép csatolása fájlból vagy vágólapról, minden böngészőben.
+- Célpontra küldés: navigációs link bármely telefonhoz, w3w linkkel.
+
+**Javítás**
+- Frissítés után nem a régi, gyorsítótárazott JS/CSS fut.
+- Keresők fül: a szerep- és csapatválasztó, illetve a pozíció nélküli keresők kártyája nem tűnik letiltottnak.
+- Lechner ortofotó áttekintő rétegként, elmosódásnál váltás éles légifotóra.
+- Légifotó: nincs „Map data not yet available” nagy nagyításnál.
+- Lefedettség: a bejárt sáv alapból 3 m az út két oldalán.
+- Térkép: érthető „Pontatlan GPS-pontok” réteg.
+- Drón: látható gomb és magyarázat, ha az élőkép ki van kapcsolva.
+
+**Adatvédelem és biztonság**
+- Adatkezelési tájékoztató 1.1: visszajelzés-képernyőképek és Zello-fiók létrehozása.
+- Robotok kizárása, erős titkok kötelezővé tétele, élesítési útmutató.
