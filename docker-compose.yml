@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////data/zello_sar.db
+      # éles: a session-cookie csak HTTPS-en megy (a .env-ben megadottat is felülírja)
+      COOKIE_SECURE: "true"
+    volumes:
+      - zsar-data:/data
+    # Csak a belső hálózaton érhető el, kívülről a Caddy-n keresztül (HTTPS).
+    expose:
+      - "8000"
+
+  # Drón élőkép: RTMP-fogadás (1935), HLS csak belül. Alapból NEM indul (minden zárt):
+  #   docker compose --profile drone up -d   + DRONE_LIVE_ENABLED=true a .env-ben
+  #   + az 1935/tcp portot a szerver tűzfalán is ki kell nyitni.
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.3
+    profiles: ["drone"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "1935:1935"
+
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?A DOMAIN nincs megadva a .env-ben (pl. ic.example.org)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  zsar-data:
+  caddy-data:
+  caddy-config:

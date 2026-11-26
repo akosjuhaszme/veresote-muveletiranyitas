@@ -1,0 +1,32 @@
+# MediaMTX – drón élőkép (DJI Fly RTMP → HLS). A hitelesítést az app végzi (DRONE_STREAM_KEY).
+# Pilóta: DJI Fly → Élő közvetítés → RTMP:  rtmp://<szerver>:1935/drone?user=drone&pass=<DRONE_STREAM_KEY>
+logLevel: info
+
+authMethod: http
+authHTTPAddress: http://app:8000/internal/mediamtx-auth
+authHTTPExclude: []
+
+api: true
+apiAddress: :9997
+metrics: false
+pprof: false
+playback: false
+
+rtsp: false
+webrtc: false
+srt: false
+
+rtmp: true
+rtmpAddress: :1935
+
+# A HLS-portot NEM nyitjuk ki: csak az app éri el a belső hálózaton (és bejelentkezéshez kötötten továbbítja).
+hls: true
+hlsAddress: :8888
+hlsAllowOrigins: []
+hlsAlwaysRemux: true
+hlsVariant: fmp4
+hlsSegmentDuration: 1s
+hlsSegmentCount: 7
+
+paths:
+  all_others:

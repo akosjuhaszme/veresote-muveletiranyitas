@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Adatkezelési tájékoztató – VeresÖTE Műveletirányítás</title>
+  <link rel="stylesheet" href="/static/help/help.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Adatkezelési tájékoztató</h1>
+  <p>VeresÖTE Műveletirányítás – eltűnt személyek keresésének irányítása</p>
+</div></header>
+<main class="wrap">
+
+<p class="small">Hatályos: 2026. november 22-től · Verzió: 1.1 (kiegészítve: visszajelzés-képernyőképek, Zello-fiók létrehozása)</p>
+
+<div class="box">Röviden: a keresés alatt a Zello alkalmazáson keresztül látjuk a keresők helyét, hogy biztonságosan
+  és hatékonyan irányíthassuk a keresést. Helyadatot <b>csak aktív bevetés alatt</b> és <b>csak a résztvevőkről</b>
+  gyűjtünk, és a lezárt bevetés adatait <b>90 nap után automatikusan töröljük</b>. Az adatokat nem adjuk el, nem
+  használjuk reklámra, és nem figyeljük velük a tagokat a keresésen kívül.</div>
+
+<h2>1. Az adatkezelő</h2>
+<table>
+  <tr><th>Név</th><td>Veresegyházi Önkéntes Tűzoltó Egyesület (VeresÖTE)</td></tr>
+  <tr><th>Székhely</th><td>Szada <span class="todo">[pontos cím kitöltendő]</span></td></tr>
+  <tr><th>Adószám</th><td>19394547-1-13</td></tr>
+  <tr><th>Képviselő</th><td>Riesz Ádám elnök</td></tr>
+  <!-- Telepítéskor írd át a saját adatkezelői elérhetőségedre. -->
+  <tr><th>Kapcsolat adatvédelmi ügyekben</th><td><a href="mailto:adatvedelem@example.org">adatvedelem@example.org</a></td></tr>
+</table>
+
+<h2>2. Kiknek az adatait kezeljük?</h2>
+<ul>
+  <li><b>Keresők:</b> az egyesület tagjai és a keresésbe bekapcsolódó önkéntesek, akik Zello Work fiókkal vesznek részt egy bevetésen.</li>
+  <li><b>Irányítók:</b> a rendszerbe saját fiókkal belépő koordinátorok.</li>
+  <li><b>Drónpilóták:</b> akik élőképet közvetítenek a rendszerbe.</li>
+</ul>
+<p>Az eltűnt személy adatait a rendszer nem kéri és nem tárolja külön. A felhasználókat arra kérjük, hogy szektor- vagy
+  pontnévbe, megjegyzésbe, naplóbejegyzésbe se írják be.</p>
+
+<h2>3. Milyen adatokat, mire és milyen jogalappal?</h2>
+<table>
+  <tr><th>Adat</th><th>Cél</th><th>Jogalap</th><th>Meddig</th></tr>
+  <tr><td><b>Keresők helyadatai</b> a bevetés alatt: koordináta, időpont, pontosság, sebesség, akkumulátor-töltöttség, Zello-felhasználónév és név</td>
+    <td>A keresők helyzetének követése, a bejárt terület (lefedettség) számítása, segítségnyújtás vészhelyzetben, célpontra irányítás, a bevetés dokumentálása</td>
+    <td>Jogos érdek (GDPR 6. cikk (1) f) – a keresés hatékony és biztonságos irányítása); életveszély esetén létfontosságú érdek (6. cikk (1) d)</td>
+    <td>A bevetés lezárása után 90 nap, utána automatikus törlés; korábban is törölhető</td></tr>
+  <tr><td><b>Szerep, csapat, hívójel</b> (pl. „Alfa Medic”)</td>
+    <td>A keresés megszervezése</td><td>Jogos érdek</td><td>A bevetés adataival együtt</td></tr>
+  <tr><td><b>Rádióforgalom</b> a bevetés csatornáján és a keresőknek küldött üzenetek: hang, szöveg, gépi átirat, küldő, időpont</td>
+    <td>A bevetés naplója, utólagos kiértékelés, félreértések tisztázása</td><td>Jogos érdek</td><td>A bevetés adataival együtt (90 nap)</td></tr>
+  <tr><td><b>Kiküldött célpontok</b>, megérkezések, naplóbejegyzések</td>
+    <td>A bevetés irányítása és dokumentálása</td><td>Jogos érdek</td><td>A bevetés adataival együtt (90 nap)</td></tr>
+  <tr><td><b>Nyom / talált tárgy adatlapja</b>: megtaláló neve vagy hívójele, időpont, megjegyzés, <b>fotók</b></td>
+    <td>A nyomok dokumentálása és a keresés irányítása</td><td>Jogos érdek; életveszélynél létfontosságú érdek</td>
+    <td>A bevetés adataival együtt (90 nap); a fotó korábban is törölhető</td></tr>
+  <tr><td><b>Utólag feltöltött nyomvonal</b> (pl. GPS-óra, drón repülési napló)</td>
+    <td>A térerő nélküli szakaszok bekerülése a lefedettségbe</td><td>Jogos érdek; a feltöltést a kereső vagy a pilóta kezdeményezi</td><td>A bevetés adataival együtt (90 nap)</td></tr>
+  <tr><td><b>Drón élőkép</b></td>
+    <td>A terep átvizsgálása valós időben</td><td>Jogos érdek</td><td><b>Nem rögzítjük</b>, csak továbbítjuk az irányítóknak</td></tr>
+  <tr><td><b>Irányítói fiók:</b> felhasználónév, jelszó titkosított (visszafejthetetlen) formában, admin jog, utolsó belépés ideje</td>
+    <td>Belépés, jogosultságkezelés, visszaélések megelőzése</td><td>Jogos érdek</td><td>A fiók törléséig</td></tr>
+  <tr><td><b>Kereső Zello-fiókja</b>, ha az adminisztrátor az alkalmazásból hozza létre: felhasználónév, teljes név,
+    e-mail-cím (nem kötelező), csatornatagság</td>
+    <td>A kereső bekapcsolása a rádióforgalomba és a helykövetésbe</td><td>Jogos érdek</td>
+    <td>Az adatok a Zello Work hálózaton tárolódnak, a fiók törléséig (a Zello webkonzolon törölhető). Az alkalmazás
+      a fiók ideiglenes jelszavát nem tárolja, csak egyszer megmutatja az adminisztrátornak.</td></tr>
+  <tr><td><b>Műszaki naplók</b> (belépések, hibák, ki milyen műveletet végzett)</td>
+    <td>Biztonság, hibakeresés</td><td>Jogos érdek</td><td>A naplófájlok felülíródásáig (méretkorlátos, jellemzően néhány hét)</td></tr>
+  <tr><td><b>Visszajelzések</b> (szöveg, beküldő, bevetés neve) és névtelen használati statisztika (melyik funkciót hányszor használták)</td>
+    <td>A rendszer fejlesztése</td><td>Jogos érdek</td><td>Amíg a fejlesztéshez szükséges; admin bármikor törölheti</td></tr>
+  <tr><td><b>Visszajelzéshez csatolt képernyőképek</b> (legfeljebb 3 kép). Tartalmazhatnak személyes adatot is, pl. a
+    térképen látszó keresők nevét, helyzetét.</td>
+    <td>A hiba vagy javaslat megértése</td><td>Jogos érdek</td>
+    <td>A visszajelzéssel együtt; <b>csak adminisztrátor</b> látja, a visszajelzés törlésével a képek is törlődnek</td></tr>
+</table>
+<p class="small">A jogos érdek mérlegelése: az eltűnt személy felkutatása és a keresők biztonsága sürgős, jelentős
+  érdek; a kezelés a bevetés idejére és a résztvevőkre korlátozódik, a keresők tudnak róla (ez a tájékoztató és a
+  Zello helymegosztás engedélye), és rövid ideig tároljuk. A Zello alkalmazásban a helymegosztás a telefonon
+  bármikor kikapcsolható; ilyenkor azonban a kereső helyzetét az irányítás nem látja, ami a biztonságát is érinti.</p>
+
+<h2>4. Kik férnek hozzá az adatokhoz?</h2>
+<ul>
+  <li>Az egyesület <b>saját fiókkal belépő irányítói</b>. Minden irányító az összes bevetést látja, mert párhuzamos bevetéseknél
+    egymást is segítik. Törölni, illetve a statisztikákat és a naplókat látni csak az <b>adminisztrátorok</b> tudnak.</li>
+  <li>A bevetés dokumentációja (export, napló) a keresést elrendelő vagy abban együttműködő hatósággal
+    (pl. rendőrség, katasztrófavédelem) megosztható, ha ezt jogszabály vagy a bevetés lezárása indokolja.</li>
+</ul>
+
+<h2>5. Adatfeldolgozók és külső szolgáltatások</h2>
+<table>
+  <tr><th>Szolgáltató</th><th>Mire</th><th>Milyen adat jut hozzá</th></tr>
+  <tr><td><b>Zello Inc.</b> (USA) – Zello Work</td><td>Rádió és helymegosztás</td>
+    <td>A Zello appban keletkező helyadatok és rádióforgalom a Zello szerverein is tárolódnak, a hálózat beállításai szerint.
+      Ha az adminisztrátor az alkalmazásból hoz létre Zello-fiókot, a megadott felhasználónév, teljes név és (opcionális)
+      e-mail-cím a Zellóhoz kerül.</td></tr>
+  <tr><td><b>what3words Ltd.</b> (Egyesült Királyság)</td><td>3 szavas helymeghatározás</td>
+    <td>Csak az a koordináta vagy cím, amelyre az irányító kifejezetten rákérdez, név nélkül. Automatikus lekérdezés nincs.</td></tr>
+  <tr><td>Térképszolgáltatók (OpenStreetMap, OpenTopoMap, Esri, Lechner Tudásközpont, EOX)</td><td>Térképi alapréteg</td>
+    <td>Csak a böngésző IP-címe és a nézett térképrészlet. Kereső-adat nem kerül hozzájuk.</td></tr>
+  <tr><td>Tárhely-, illetve alagútszolgáltató (pl. VPS-szolgáltató, Cloudflare)</td><td>A rendszer futtatása, elérhetővé tétele</td>
+    <td>Az adatok áthaladnak rajtuk vagy náluk tárolódnak, titkosított kapcsolaton (HTTPS).</td></tr>
+  <tr><td>Google Maps</td><td>Navigációs link a keresőnek</td>
+    <td>Csak ha a kereső a linkre koppint: a célpont koordinátája.</td></tr>
+</table>
+<p>Az Európai Gazdasági Térségen kívüli továbbítás (USA, Egyesült Királyság) megfelelőségi határozat
+  (Egyesült Királyság; EU–USA adatvédelmi keretrendszer, ha a szolgáltató csatlakozott) vagy az Európai Bizottság
+  általános szerződési feltételei alapján történik.</p>
+<p>A rádióadások gépi átiratát, ha a saját átíró funkció be van kapcsolva, a rendszer a saját szerverén készíti,
+  külső szolgáltatóhoz nem kerül.</p>
+
+<h2>6. Adatbiztonság</h2>
+<ul>
+  <li>A felület csak <b>bejelentkezés után</b> és titkosított kapcsolaton (HTTPS) érhető el. A jelszavakat
+    visszafejthetetlen formában (bcrypt) tároljuk.</li>
+  <li>A belépési próbálkozások száma korlátozott. Jelszócsere vagy letiltás után minden munkamenet megszűnik.</li>
+  <li>A hozzáférési kulcsok nem kerülnek a naplókba. Minden irányító saját fiókkal dolgozik, így nyomon követhető, ki mit csinált.</li>
+</ul>
+
+<h2>7. Az Ön jogai</h2>
+<p>Ön kérheti:</p>
+<ul>
+  <li><b>hozzáférés:</b> tájékoztatás arról, milyen adatát kezeljük, és másolat róla;</li>
+  <li><b>helyesbítés</b> és <b>törlés</b>, illetve a kezelés <b>korlátozása</b>;</li>
+  <li><b>tiltakozás</b> a jogos érdeken alapuló adatkezelés ellen. Ezt egyedileg mérlegeljük, de egy folyamatban lévő
+    keresés biztonsága elsőbbséget élvezhet;</li>
+  <li><b>adathordozhatóság</b>, ahol alkalmazható: a nyomvonal GPX/KML formában kiadható.</li>
+</ul>
+<p>Kérését az 1. pontban megadott elérhetőségen jelezheti; legfeljebb egy hónapon belül válaszolunk.
+  Ha úgy érzi, megsértettük a jogait, panaszt tehet a <b>Nemzeti Adatvédelmi és Információszabadság Hatóságnál</b>
+  (NAIH, 1055 Budapest, Falk Miksa utca 9–11., postacím: 1363 Budapest, Pf. 9., <a href="https://naih.hu">naih.hu</a>,
+  ugyfelszolgalat@naih.hu), vagy bírósághoz fordulhat.</p>
+
+<h2>8. Mit kérünk a keresőktől?</h2>
+<ul>
+  <li>A Zello helymegosztását a keresés idejére kapcsolja be („Mindig” engedély), a keresés végén nyugodtan kikapcsolhatja.</li>
+  <li>Az eltűnt személy adatait (nevét, fotóját) ne ossza meg közösségi médiában, és ne írja be a rendszerbe.</li>
+</ul>
+
+<p class="noprint"><a href="/login">← Belépés</a> · <a href="/static/help/kereso.html">Kereső gyorstalpaló</a> ·
+  <button type="button" class="print-btn">Nyomtatás / PDF</button></p>
+</main>
+<script src="/static/help/help.js"></script>
+</body>
+</html>

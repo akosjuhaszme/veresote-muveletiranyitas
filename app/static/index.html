@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b71c1c">
+  <title>VeresÖTE Műveletirányítás</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css"
+        integrity="sha384-nfYqa/3Xh7kCl9/bO8fCcmqGuhuVWAle+CQgdE/LdgaQiO6fSkKh8C0fLdCVrrQJ" crossorigin="anonymous">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="btnPanel" class="icon-btn" aria-label="Panel megnyitása" aria-controls="panel" aria-expanded="false">☰</button>
+    <div class="title">
+      <strong id="missionTitle">Nincs aktív bevetés</strong>
+      <span id="missionMeta" class="muted"></span>
+    </div>
+    <select id="missionSwitch" class="mission-switch" aria-label="Aktív bevetések" title="Párhuzamos aktív bevetések" hidden></select>
+    <span id="pollStatus" class="chip" title="Zello kapcsolat">–</span>
+    <button id="btnDrone" class="icon-btn" aria-label="Drón élőkép" title="Drón élőkép" hidden><svg class="ico-drone" viewBox="0 0 24 24" width="1.25em" height="1.25em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg><span id="droneLive" class="live-dot" hidden></span></button>
+    <a id="btnHelp" class="icon-btn" href="/static/help/kezikonyv.html" target="_blank" rel="noopener" aria-label="Kézikönyv" title="Kézikönyv / súgó">❓</a>
+    <button id="btnAccount" class="icon-btn" aria-label="Fiók" title="Fiók: jelszócsere, felhasználók">👤</button>
+    <button id="btnFeedback" class="icon-btn" aria-label="Visszajelzés" title="Visszajelzés / statisztika">💬</button>
+    <button id="btnAlerts" class="icon-btn alerts-btn" aria-label="Riasztások">🔔<span id="alertCount" class="badge" hidden>0</span></button>
+  </header>
+
+  <main class="layout">
+    <aside id="panel" class="panel" aria-label="Vezérlőpanel">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="mission" class="active">Bevetés</button>
+        <button role="tab" data-tab="searchers">Keresők</button>
+        <button role="tab" data-tab="sectors">Szektorok</button>
+        <button role="tab" data-tab="pois">Pontok</button>
+        <button role="tab" data-tab="alerts">Riasztások</button>
+        <button role="tab" data-tab="log">Napló</button>
+      </nav>
+
+      <!-- BEVETÉS -->
+      <section class="tab-body" data-tab="mission">
+        <div id="noMission" hidden>
+          <h3>Új bevetés</h3>
+          <form id="formMission" class="form">
+            <label>Név <input name="name" required maxlength="200" placeholder="pl. Eltűnt személy – Őrbottyán"></label>
+            <label>Csapatok (vesszővel elválasztva)
+              <input name="teams" placeholder="Alfa, Bravó, Charlie"></label>
+            <div class="row between">
+              <span>Résztvevők (Zello)</span>
+              <span><button type="button" class="link" id="btnSelAll">mind</button> · <button type="button" class="link" id="btnSelNone">egyik sem</button><span class="admin-only" hidden> · <button type="button" class="link" id="btnNewZelloUser1">+ új Zello-fiók</button></span></span>
+            </div>
+            <input type="search" id="userFilter" placeholder="Keresés a felhasználók között…">
+            <div id="userList" class="checklist"><p class="muted">Betöltés…</p></div>
+            <button class="btn primary" type="submit">Bevetés indítása</button>
+          </form>
+        </div>
+
+        <div id="missionInfo" hidden>
+          <div class="row"><button class="btn small" type="button" id="btnNewMission" title="Másik helyszínen, párhuzamosan">+ Új bevetés indítása</button></div>
+          <div class="kv"><span>Kezdés</span><b id="miStart"></b></div>
+          <div class="kv"><span>Zárás</span><b id="miEnd">–</b></div>
+          <div class="kv"><span>Pontok</span><b id="miPoints">0</b></div>
+          <div class="kv"><span>Átvizsgált terület</span><b id="miArea">–</b></div>
+          <h4>Csapatok</h4>
+          <div id="teamList"></div>
+          <form id="formTeam" class="row">
+            <input name="name" placeholder="Új csapat neve" maxlength="100" required>
+            <button class="btn" type="submit">Hozzáad</button>
+          </form>
+          <h4>Résztvevő hozzáadása</h4>
+          <div class="row">
+            <select id="addParticipant"><option value="">– válassz –</option></select>
+            <button class="btn" id="btnAddParticipant" type="button">Hozzáad</button>
+          </div>
+          <p class="small admin-only" hidden><button type="button" class="link" id="btnNewZelloUser2">+ Új Zello-fiók létrehozása (pl. csatlakozó keresőnek)</button></p>
+          <h4>Irányítás (Zello csatorna)</h4>
+          <div class="row">
+            <select id="dispatchChannel" aria-label="Irányítási csatorna"><option value="">– betöltés –</option></select>
+          </div>
+          <p class="muted small" id="dispatchHint">Ezen a csatornán megy ki a célpont – csak a címzett kapja meg. Az app Zello fiókja és a keresők is legyenek tagjai.</p>
+          <h4>Export</h4>
+          <div class="row wrap">
+            <a class="btn" id="expGpx" download>GPX</a>
+            <a class="btn" id="expKml" download>KML</a>
+            <a class="btn" id="expGeojson" download>GeoJSON</a>
+          </div>
+          <p class="muted small">CalTopo: Import → fájl kiválasztása. A GeoJSON/KML tartalmazza a nyomvonalakat, a szektorokat és a lefedettséget; a GPX a nyomvonalakat és a szektorhatárokat.</p>
+          <div class="row wrap actions">
+            <button class="btn" id="btnBackfill" type="button" title="Nyomvonal pótlása a Zello előzményekből">Előzmények pótlása</button>
+            <button class="btn danger" id="btnClose" type="button">Bevetés lezárása</button>
+          </div>
+        </div>
+
+        <h4>Korábbi bevetések</h4>
+        <div id="missionList" class="list"></div>
+        <p class="muted small" id="retentionInfo"></p>
+        <p class="small"><a href="/static/help/adatvedelem.html" target="_blank" rel="noopener">Adatkezelési tájékoztató</a></p>
+      </section>
+
+      <!-- KERESŐK -->
+      <section class="tab-body" data-tab="searchers" hidden>
+        <details class="import-box" id="importBox">
+          <summary>📥 Nyomvonal importálása (GPX / FIT / CSV / KML)</summary>
+          <form id="formImport" class="form">
+            <p class="muted small">Utólag is: pl. Garmin óra (Garmin Connect → tevékenység → Exportálás GPX/eredeti FIT), Suunto, Strava. Csak a bevetés ideje alatti pontok kerülnek be.</p>
+            <label class="inline"><input type="checkbox" name="drone" id="importDrone"> 🚁 Drón repülési napló (szélesebb lefedettségi sáv)</label>
+            <p class="muted small" id="importDroneHint" hidden>DJI: a repülési napló (DJI Fly → Profil → Repülési napló, vagy a telefonon a FlightRecords mappa) az airdata.com-on vagy a PhantomHelp Log Viewerrel CSV / KML / GPX formára alakítható.</p>
+            <label id="importWhoWrap">Kié a nyomvonal?
+              <select name="participant" id="importWho"></select></label>
+            <label id="importNewWrap" hidden>Név (nem Zellós résztvevő)
+              <input name="new_name" maxlength="200" placeholder="pl. Kovács János (kutyás)"></label>
+            <label>Fájl <input type="file" name="file" accept=".gpx,.fit,.csv,.kml" required></label>
+            <button class="btn primary" type="submit">Importálás</button>
+          </form>
+        </details>
+        <div id="searcherList" class="list"></div>
+      </section>
+
+      <!-- SZEKTOROK -->
+      <section class="tab-body" data-tab="sectors" hidden>
+        <div class="row wrap">
+          <button class="btn" id="btnDrawPoly" type="button">✏️ Sokszög</button>
+          <button class="btn" id="btnDrawRect" type="button">▭ Téglalap</button>
+          <label class="btn file">📂 Import (GeoJSON/KML)<input type="file" id="fileSectors" accept=".geojson,.json,.kml" hidden></label>
+          <button class="btn" id="btnDemoSectors" type="button" hidden>Demó szektorok</button>
+        </div>
+        <div class="row">
+          <label class="grow">Puffer (m) <input type="number" id="bufferInput" min="1" max="200" step="1" value="3" title="A bejárt út két oldalán ennyi méter számít átvizsgáltnak"></label>
+          <button class="btn" id="btnRecalc" type="button">Újraszámol</button>
+        </div>
+        <div id="sectorList" class="list"></div>
+      </section>
+
+      <!-- FIX PONTOK -->
+      <section class="tab-body" data-tab="pois" hidden>
+        <p class="muted small">Válaszd ki a típust, kattints a „Lerakás” gombra, majd a térképre. A pontok húzással áthelyezhetők, rájuk kattintva szerkeszthetők.</p>
+        <div class="row">
+          <select id="poiKind" aria-label="Ponttípus"></select>
+          <button class="btn primary" id="btnPlacePoi" type="button">Lerakás</button>
+        </div>
+        <div id="poiList" class="list"></div>
+      </section>
+
+      <!-- RÁDIÓNAPLÓ -->
+      <section class="tab-body" data-tab="log" hidden>
+        <div class="row wrap">
+          <button class="btn small" id="btnLogSync" type="button">↻ Rádióforgalom frissítése</button>
+          <a class="btn small" id="logCsv" download>CSV</a>
+        </div>
+        <div class="row">
+          <input type="search" id="logQ" placeholder="Keresés (név, szöveg, átirat)…" aria-label="Keresés a naplóban">
+          <select id="logWho" aria-label="Szűrés személyre"><option value="">Mindenki</option></select>
+        </div>
+        <div class="row wrap small">
+          <label class="inline"><input type="checkbox" id="logRadio" checked> 🎙 Rádió</label>
+          <label class="inline"><input type="checkbox" id="logEvents" checked> 📋 Események</label>
+        </div>
+        <form id="formNote" class="row">
+          <input name="text" maxlength="2000" placeholder="Bejegyzés a naplóba (pl. telefonos bejelentés)…" required>
+          <button class="btn" type="submit">+</button>
+        </form>
+        <p class="small muted" id="logInfo"></p>
+        <div id="logList" class="list log-list"></div>
+      </section>
+
+      <!-- RIASZTÁSOK -->
+      <section class="tab-body" data-tab="alerts" hidden>
+        <div id="alertList" class="list"><p class="muted">Nincs riasztás.</p></div>
+      </section>
+
+      <footer class="panel-foot">
+        <span class="muted small"><span id="whoami"></span> · <span class="app-version" title="A futó verzió (kiadás és commit)"></span></span>
+        <button class="link" id="btnLogout" type="button">Kijelentkezés</button>
+      </footer>
+    </aside>
+
+    <div class="map-wrap">
+      <div id="map" aria-label="Térkép"></div>
+      <div class="timebar" id="timebar">
+        <button class="icon-btn" id="btnPlay" aria-label="Lejátszás">▶</button>
+        <select id="playSpeed" aria-label="Lejátszási sebesség">
+          <option value="10">10×</option><option value="30" selected>30×</option>
+          <option value="60">60×</option><option value="300">300×</option>
+        </select>
+        <input type="range" id="timeSlider" min="0" max="1000" value="1000" aria-label="Időcsúszka">
+        <span id="timeLabel" class="time-label">ÉLŐ</span>
+        <button class="btn small" id="btnLive" type="button">Élő</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="dlgDispatch" class="dlg">
+    <form method="dialog" id="formDispatch" class="form">
+      <h3>🎯 Irányítás célpontra</h3>
+      <div class="small muted" id="dispTarget"></div>
+      <label>Célpont neve <input name="label" maxlength="100" required></label>
+      <label>Megjegyzés a keresőnek <input name="note" maxlength="1000" placeholder="pl. a patakmeder mentén, fehér kabát"></label>
+      <div class="small"><b>Kit küldesz?</b> (csapat vagy egyes keresők)</div>
+      <div id="dispWho" class="checklist"></div>
+      <label class="inline"><input type="checkbox" name="send_zello" checked> Küldés Zellón (szöveg + helyszín)</label>
+      <div class="row between">
+        <button class="btn" value="cancel" type="button" id="btnDispCancel">Mégse</button>
+        <button class="btn primary" type="submit" id="btnDispSend">Küldés</button>
+      </div>
+    </form>
+    <div id="dispResult" hidden></div>
+  </dialog>
+
+  <dialog id="dlgAccount" class="dlg">
+    <form id="formPassword" class="form">
+      <h3>👤 Fiók – <span id="accName"></span></h3>
+      <p id="accForce" class="error" hidden>Ideiglenes jelszóval léptél be – a folytatáshoz adj meg egy saját jelszót.</p>
+      <h4>Jelszó módosítása</h4>
+      <label>Jelenlegi (vagy ideiglenes) jelszó <input name="current" type="password" autocomplete="current-password" required></label>
+      <label>Új jelszó <input name="new1" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label>Új jelszó még egyszer <input name="new2" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p class="small muted">Legalább 10 karakter, ne tartalmazza a felhasználónevet. Csere után a többi eszközön ki kell lépni.</p>
+      <div class="row between">
+        <button class="btn" type="button" id="btnAccClose">Bezárás</button>
+        <button class="btn primary" type="submit">Jelszó mentése</button>
+      </div>
+    </form>
+    <section id="accUsers" class="admin-only" hidden>
+      <h4>Felhasználók (admin)</h4>
+      <form id="formNewUser" class="row wrap">
+        <input name="username" placeholder="új felhasználó, pl. kovacs.janos" required minlength="2" maxlength="64" autocomplete="off">
+        <label class="inline small"><input type="checkbox" name="is_admin"> admin</label>
+        <button class="btn small primary" type="submit">Létrehozás</button>
+      </form>
+      <div id="accTemp" class="temp-pw" hidden></div>
+      <div id="accUserList" class="list"></div>
+    </section>
+  </dialog>
+
+  <dialog id="dlgZello" class="dlg">
+    <form id="formZello" class="form">
+      <h3>📻 Új Zello-fiók</h3>
+      <p class="small muted">A Zello Work hálózaton jön létre (a webkonzol nélkül). Egy hely a csomag felhasználói keretéből.</p>
+      <label>Felhasználónév <input name="username" required minlength="2" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{1,63}"
+        autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="pl. kovacs.janos"></label>
+      <label>Teljes név (így látszik a Zellóban) <input name="full_name" maxlength="100" placeholder="pl. Kovács János"></label>
+      <label>E-mail (nem kötelező; elfelejtett jelszóhoz) <input name="email" type="email" maxlength="200"></label>
+      <fieldset class="zello-ch"><legend class="small">Csatornák</legend><div id="zelloChannels" class="small muted">Betöltés…</div></fieldset>
+      <label class="inline" id="zelloAddWrap"><input type="checkbox" name="add_to_mission" checked> Hozzáadás a megnyitott bevetéshez</label>
+      <div class="row between">
+        <button class="btn" type="button" id="btnZelloCancel">Mégse</button>
+        <button class="btn primary" type="submit">Létrehozás</button>
+      </div>
+    </form>
+    <div id="zelloResult" hidden></div>
+  </dialog>
+
+  <dialog id="dlgClue" class="dlg">
+    <form id="formClue" class="form">
+      <h3>🔍 Nyom / talált tárgy – adatlap</h3>
+      <label>Megnevezés <input name="name" maxlength="100" required placeholder="pl. kék sapka, lábnyom, csomagolás"></label>
+      <label>Ki találta? <input name="found_by" maxlength="200" list="clueWho" autocomplete="off" placeholder="hívójel vagy név"></label>
+      <datalist id="clueWho"></datalist>
+      <label>Mikor? <input name="found_at" type="datetime-local"></label>
+      <label>Megjegyzés <textarea name="note" rows="3" maxlength="2000" placeholder="állapot, irány, érintetlenül hagyva, ki őrzi…"></textarea></label>
+      <div class="fb-images">
+        <label class="btn small" for="clueFile">📷 Fotó hozzáadása</label>
+        <input type="file" id="clueFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <span class="small muted">Telefonon a kamera is választható. Max. 6 fotó, egyenként 5 MB.</span>
+        <div id="clueThumbs" class="fb-thumbs"></div>
+      </div>
+      <p class="small muted">Személyes adatot (az eltűnt személy nevét) ne írj bele.</p>
+      <div class="row between">
+        <button class="btn" type="button" id="btnClueCancel">Mégse</button>
+        <button class="btn primary" type="submit">Mentés</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgFeedback" class="dlg">
+    <form id="formFeedback" class="form">
+      <h3>💬 Visszajelzés</h3>
+      <p class="small muted">Verzió: <b class="app-version">–</b> <span class="small">(a beküldéssel ez is elmentődik)</span></p>
+      <p class="small muted">Mi nem működött jól, mi hiányzott, mi zavart? 1–2 mondat elég. Személyes adatot (pl. eltűnt személy neve) ne írj bele, és a csatolt képernyőképen se legyen. A képeket csak adminisztrátor látja.</p>
+      <label>Típus
+        <select name="category">
+          <option value="hiba">🐞 Hiba – nem úgy működött, ahogy kellett</option>
+          <option value="hianyzik">🧩 Hiányzó funkció</option>
+          <option value="otlet">💡 Ötlet / javaslat</option>
+          <option value="egyeb">Egyéb</option>
+        </select></label>
+      <label>Leírás <textarea name="text" rows="4" maxlength="4000" required minlength="3"></textarea></label>
+      <div class="fb-images">
+        <label class="btn small" for="fbFile">📎 Kép csatolása</label>
+        <input type="file" id="fbFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <span class="small muted">vagy illeszd be: Win+Shift+S kivágás, majd Ctrl+V bárhol ebben az ablakban. Max. 3 kép.</span>
+        <div id="fbThumbs" class="fb-thumbs"></div>
+      </div>
+      <label class="inline" id="fbMissionWrap"><input type="checkbox" name="with_mission" checked> <span id="fbMissionLabel">Ehhez a bevetéshez</span></label>
+      <div class="row between">
+        <button class="btn" type="button" id="btnFbClose">Bezárás</button>
+        <button class="btn primary" type="submit">Küldés</button>
+      </div>
+    </form>
+    <details class="import-box admin-only" id="fbList" hidden>
+      <summary>Eddigi visszajelzések</summary>
+      <div class="row"><a class="btn small" href="/api/feedback.csv" download>Letöltés (CSV)</a> <a class="btn small" href="/api/admin/report?days=7" download>Diagnosztika (7 nap)</a></div>
+      <div id="fbItems" class="list"></div>
+    </details>
+    <details class="import-box admin-only" id="fbUsage" hidden>
+      <summary>Használati statisztika (90 nap)</summary>
+      <p class="small muted">Csak darabszám – nem rögzíti, ki és melyik bevetésben használta.</p>
+      <table class="usage"><thead><tr><th>Funkció</th><th>Hányszor</th><th>Hány napon</th></tr></thead><tbody id="fbUsageBody"></tbody></table>
+    </details>
+  </dialog>
+
+  <section id="dronePanel" class="drone-panel" hidden aria-label="Drón élőkép">
+    <header class="drone-head" id="droneHead">
+      <b><svg class="ico-drone" viewBox="0 0 24 24" width="1.25em" height="1.25em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg> Drón élőkép</b><span id="droneState" class="small"></span>
+      <span class="grow"></span>
+      <select id="droneSel" class="drone-sel" aria-label="Drón csatorna" hidden></select>
+      <button class="icon-btn small" id="btnDroneCfg" type="button" title="Pilóták, linkek, szervercím" aria-label="Beállítás">⚙</button>
+      <button class="icon-btn small" id="btnDroneSize" type="button" title="Nagyítás / kicsinyítés" aria-label="Méret">⤢</button>
+      <button class="icon-btn small" id="btnDroneClose" type="button" title="Bezárás" aria-label="Bezárás">✕</button>
+    </header>
+    <video id="droneVideo" muted playsinline autoplay></video>
+    <div id="droneHint" class="drone-hint small"></div>
+  </section>
+
+  <dialog id="dlgDrone" class="dlg">
+    <h3>🚁 Drón élőkép – beállítás</h3>
+    <p class="small muted">Minden pilóta saját, <b>állandó</b> csatornát kap: a DJI Fly-ban egyszer kell beállítani.
+      A pilóta-linket küldd el neki (pl. Zellón) – belépés nélkül megnyitja, és onnan kimásolja a saját címét.</p>
+    <form id="formDroneCfg" class="row wrap">
+      <label class="grow">Szerver címe a pilóták felé
+        <input name="rtmp_base" placeholder="rtmp://192.168.1.20:1935" autocomplete="off"></label>
+      <button class="btn small admin-only" type="submit" hidden>Mentés</button>
+    </form>
+    <p class="small muted">Laptopnál ez a laptop IP-címe azon a wifin / hotspoton, amelyen a pilóta telefonja is van
+      (Windows: <code>ipconfig</code> → IPv4-cím). Ha a laptop másik hálózatra kerül, csak ezt kell átírni – a pilóták
+      linkje magától követi. Szerveren: <code>rtmp://&lt;domain&gt;:1935</code>.</p>
+    <h4>Pilóták / csatornák</h4>
+    <form id="formDroneNew" class="row wrap">
+      <input name="name" placeholder="név, pl. Kereső 7 – Lito X1" required maxlength="100" autocomplete="off">
+      <select name="zello_username"><option value="">– Zello-fiók (nem kötelező) –</option></select>
+      <button class="btn small primary" type="submit">Új csatorna</button>
+    </form>
+    <div id="droneList" class="list"></div>
+    <div class="row between"><span></span><button class="btn" type="button" id="btnDroneCfgClose">Bezárás</button></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.js"
+          integrity="sha384-7CTDkMmRSjHvjl8ftuwzLq/ogrEnsuNoi3825eH06KuMNWWwcfaNIHol5+I3EAzO" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@turf/turf@7.1.0/turf.min.js"
+          integrity="sha384-V2sTNoSKrI8N2u8kNbpZ2kJh54vI+OABRWz1t5/4m+fJuVeIoIkmILoRhQ/XRqrS" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js"
+          integrity="sha384-cciJ0zi8d1uMKC2zJd7jvPY4HQt7W4ByUI/FlMkltvBi31aW61rcpVBhpmW8/NwX" crossorigin="anonymous"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

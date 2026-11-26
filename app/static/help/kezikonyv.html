@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Kézikönyv – VeresÖTE Műveletirányítás</title>
+  <link rel="stylesheet" href="/static/help/help.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>VeresÖTE Műveletirányítás – Kézikönyv</h1>
+  <p>Eltűnt személy keresésének irányítása: keresők élő helyzete, nyomvonalak, lefedettség, szektorok, rádiónapló</p>
+</div></header>
+<main class="wrap">
+
+<nav class="toc" aria-label="Tartalom"><b>Tartalom</b>
+<ol>
+  <li><a href="#gyors">5 perces gyorstalpaló</a></li>
+  <li><a href="#felulet">A képernyő</a></li>
+  <li><a href="#bevetes">Bevetés indítása és lezárása</a></li>
+  <li><a href="#tobb">Több bevetés, több helyszín</a></li>
+  <li><a href="#keresok">Keresők, csapatok, hívójelek</a></li>
+  <li><a href="#szektorok">Szektorok és lefedettség</a></li>
+  <li><a href="#pontok">Fix pontok</a></li>
+  <li><a href="#iranyitas">Célpontra küldés</a></li>
+  <li><a href="#w3w">what3words</a></li>
+  <li><a href="#riasztas">Riasztások</a></li>
+  <li><a href="#naplo">Rádiónapló</a></li>
+  <li><a href="#dron">Drón: élőkép és útvonal</a></li>
+  <li><a href="#import">Nyomvonal import</a></li>
+  <li><a href="#terkep">Térképek, időcsúszka</a></li>
+  <li><a href="#export">Export, CalTopo</a></li>
+  <li><a href="#fiok">Fiók, jelszó, felhasználók</a></li>
+  <li><a href="#visszajelzes">Visszajelzés</a></li>
+  <li><a href="#adatvedelem">Adatvédelem</a></li>
+  <li><a href="#hiba">Ha valami nem működik</a></li>
+</ol>
+<p class="noprint">Keresőknek (Zello-használóknak): <a href="/static/help/kereso.html">Kereső gyorstalpaló</a> –
+  linkként vagy kinyomtatva add oda a csatlakozóknak.</p>
+</nav>
+
+<h2 id="gyors">1. 5 perces gyorstalpaló az irányítónak</h2>
+<ol class="steps">
+  <li><b>Belépés</b> a saját fiókoddal (nem az adminnal). Telefonon és tableten is működik.</li>
+  <li><b>Bevetés</b> fül → <i>Új bevetés</i>: név (pl. „Eltűnt személy – Őrbottyán”), csapatok (<code>Alfa, Bravó</code>),
+    a résztvevők kipipálása a Zello-listából → <b>Bevetés indítása</b>. Innentől gyűlik a keresők helye.</li>
+  <li><b>Pontok</b> fül: tedd le a <b>Műveletirányítást</b> és az <b>utolsó ismert pontot (PLS)</b>.</li>
+  <li><b>Szektorok</b> fül: rajzold meg a keresési területeket, és rendeld csapathoz.</li>
+  <li><b>Keresők</b> fül: csapat és szerep (csapatvezető, medic, kutyás, drón) – ebből lesz a hívójel (<i>Alfa Medic</i>).</li>
+  <li>Figyeld a <b>🔔 riasztásokat</b> (nem jelentkezik, lemerülő telefon, kilépett a szektorból) és a lefedettséget.</li>
+  <li>Célpontra küldés: kattints a térképre → <b>🎯 Irányítás ide</b>.</li>
+  <li>A végén: <b>Bevetés lezárása</b> → export (<b>GPX/KML/GeoJSON</b>) a jelentéshez.</li>
+</ol>
+<div class="box">Tipp: a jobb egérgomb (telefonon hosszan nyomva) a térképen bárhol megmutatja a koordinátát és a
+  what3words címet.</div>
+
+<h2 id="felulet">2. A képernyő</h2>
+<table>
+  <tr><th>Fejléc</th><td>Bevetés neve és állapota · <b>bevetés-váltó</b> (ha több fut) · Zello kapcsolat ·
+    🚁 drón élőkép · 👤 fiók · 💬 visszajelzés · 🔔 riasztások.</td></tr>
+  <tr><th>Bal panel</th><td>Fülek: <b>Bevetés, Keresők, Szektorok, Pontok, Riasztások, Napló</b>. Mobilon a ☰ gomb nyitja.</td></tr>
+  <tr><th>Térkép</th><td>Keresők (színes jelölő + hívójel), nyomvonalak, lefedettség (átlátszó sáv), szektorok, pontok.
+    Bal felül: <b>///szó.szó.szó</b> kereső. Jobb felül: rétegek (alaptérkép, légifotó, what3words rács).</td></tr>
+  <tr><th>Alul</th><td><b>Időcsúszka</b>: visszajátszás és ugrás egy korábbi időpontra; <i>Élő</i> = vissza a jelenbe.</td></tr>
+</table>
+<p>Szürke jelölő = régen jelentkezett (több mint 5 perce). A jelölőre kattintva: akkumulátor, pontosság, utolsó
+  jelentés, sebesség, szektor, távolság a Műveletirányítástól.</p>
+
+<h2 id="bevetes">3. Bevetés indítása és lezárása</h2>
+<ul>
+  <li><b>Indítás:</b> Bevetés fül → név, csapatok, résztvevők → <i>Bevetés indítása</i>. A rendszer csak aktív bevetés
+    alatt gyűjt helyadatot, és csak a résztvevőkről.</li>
+  <li><b>Résztvevő később is felvehető</b>: Bevetés fül → <i>Résztvevő hozzáadása</i>.</li>
+  <li><b>Irányítás csatornája</b> (Bevetés fül): melyik Zello-csatornán menjenek ki a célpontok – általában <i>Keresés</i>.</li>
+  <li><b>Lezárás:</b> <i>Bevetés lezárása</i> → a gyűjtés leáll, a hiányzó pontok a Zello előzményeiből pótlódnak
+    (ha a csomag engedi). Lezárt bevetés megnyitható, visszajátszható és exportálható.</li>
+  <li><b>Törlés</b> csak adminnak (Korábbi bevetések lista). A lezárt bevetések a megőrzési idő (90 nap) után
+    maguktól törlődnek.</li>
+</ul>
+
+<h2 id="tobb">4. Több bevetés, több helyszín</h2>
+<p>Egyszerre több bevetés is futhat (pl. két eltűnt személy, két helyszín, külön irányítók). Új bevetés:
+  Bevetés fül → <b>+ Új bevetés indítása</b>. Ha több aktív van, a fejlécben a <b>bevetés-váltóval</b> választod ki,
+  melyiket látod; a böngésző megjegyzi. Ha valaki két aktív bevetés résztvevője, figyelmeztetést kapsz
+  (a helye mindkettőbe bekerül). Párhuzamos bevetéseknél használjatok <b>külön Zello-csatornát</b>.</p>
+
+<h2 id="keresok">5. Keresők, csapatok, hívójelek</h2>
+<ul>
+  <li><b>Keresők</b> fül: minden résztvevő állapota (akkumulátor, pontosság, pontszám, kiküldött cél). A névre
+    kattintva a térkép odaugrik.</li>
+  <li><b>Csapat</b> a legördülőben; <b>szín</b> a színválasztóval; csapat a Bevetés fülön vehető fel / törölhető.</li>
+  <li><b>Szerepek:</b> ★ Csapatvezető, ⚕ Orvos, ✚ Elsősegélynyújtó (Medic), 🐕 Keresőkutya-vezető, 🚁 Drón pilóta
+    (több is lehet). A <b>hívójel</b> automatikus: csapat + szerep (<i>Alfa Medic</i>, <i>Alfa 2</i>, <i>Drón 1</i>),
+    kézzel felülírható.</li>
+</ul>
+
+<h2 id="szektorok">6. Szektorok és lefedettség</h2>
+<ul>
+  <li><b>Rajzolás:</b> Szektorok fül → <i>Sokszög</i> vagy <i>Téglalap</i> → kattintgatás a térképen.
+    <b>Import:</b> GeoJSON vagy KML (pl. CalTopo-ból). <b>Alakzat:</b> a csúcspontok húzása, majd <i>Mentés</i>.</li>
+  <li><b>Csapathoz rendelés:</b> ekkor a csapat tagjainál jön a „kilépett a szektorából” riasztás.</li>
+  <li><b>Lefedettség:</b> a bejárt út körüli sáv: az út két oldalán alapból 3 m (drónnál 30 m, a kamera látómezeje). A szektor listában %-ban látszik,
+    mennyi van átvizsgálva. A <i>Puffer</i> mezővel a sáv szélessége módosítható (pl. sűrű aljnövényzetben kisebb).</li>
+</ul>
+
+<h2 id="pontok">7. Fix pontok</h2>
+<p>Pontok fül → típus → <i>Lerakás</i> → kattintás a térképre (<kbd>Esc</kbd> = mégse). Típusok: <b>Műveletirányítás</b>
+  (egy darab), Utolsó ismert pont (PLS), Nyom / talált tárgy, Elsősegélypont, Gyülekezőpont, Pihenő, Melegedő, WC,
+  Víz, Parkoló, Helikopter-leszálló, Drón felszállóhely, Egyéb. A pontok húzhatók; kattintásra név, megjegyzés,
+  koordináta, what3words, törlés.</p>
+<p><b>Nyom / talált tárgy:</b> lerakáskor adatlap nyílik – megnevezés, <b>ki találta</b> (a résztvevők hívójelei
+  felajánlva), <b>mikor</b> (alapból most), megjegyzés (állapot, érintetlenül hagyva, ki őrzi) és <b>fotók</b>
+  (max. 6; telefonon a kamera is választható). A pontra kattintva az adatlap és a fotók később is szerkeszthetők.
+  A „ki / mikor” a naplóba és az exportba is bekerül. Az eltűnt személy nevét ne írd bele.</p>
+
+<h2 id="iranyitas">8. Célpontra küldés (Zello)</h2>
+<ol class="steps">
+  <li>Kattints a térképen a célra (vagy egy pontra / w3w keresési találatra) → <b>🎯 Irányítás ide</b>.</li>
+  <li>Válaszd ki a keresőt vagy a csapatot – a listában látod, ki milyen messze van a céltól.</li>
+  <li><i>Küldés</i>: a kereső a Zellón <b>neki címzett</b> helyszín-üzenetet és szöveget kap (irány, távolság,
+    koordináta, what3words, Google Maps link). A csatorna többi tagja nem kapja meg.</li>
+  <li>A térképen szaggatott vonal mutatja az útját; <b>25 m-en belül „Megérkezett”</b> értesítés jön.</li>
+</ol>
+<p>Ha a Zello-küldés nem sikerül, a rendszer megmutatja az üzenetet másolható / SMS-ben küldhető formában.</p>
+
+<h2 id="w3w">9. what3words</h2>
+<ul>
+  <li><b>Hely → 3 szó:</b> jobb klikk / hosszú nyomás a térképen, vagy egy jelölőre kattintás → <i>/// w3w</i>.</li>
+  <li><b>3 szó → hely:</b> bal felső keresőmező: <code>///megsóz.hűtőgép.tehát</code> → 🔎.</li>
+  <li><b>Félrehallott cím (AutoSuggest):</b> gépelés közben (már „szó.szó.k”-tól) legfeljebb 5 javaslat jön a térkép
+    közepéhez közel – rádión elhangzott hibás szónál általában az első a jó.</li>
+  <li><b>Rács:</b> Rétegek → <i>what3words rács</i> (18-as nagyítástól).</li>
+</ul>
+
+<h2 id="riasztas">10. Riasztások</h2>
+<table>
+  <tr><th>Nem jelentkezik</th><td>10 perce nincs új pozíció (telefon kikapcsolt, nincs térerő, letiltott helymeghatározás).</td></tr>
+  <tr><th>Gyenge akku</th><td>20% alatt.</td></tr>
+  <tr><th>Kilépett a szektorból</th><td>A csapata szektorain kívül van (20 m + GPS-pontosság tűréssel).</td></tr>
+  <tr><th>Két bevetésben</th><td>Ugyanaz a kereső két aktív bevetés résztvevője.</td></tr>
+</table>
+<p>Új riasztásnál felugró üzenet és (mobilon) rezgés. Lista: 🔔 vagy a Riasztások fül.</p>
+
+<h2 id="naplo">11. Rádiónapló (Napló fül)</h2>
+<p>A bevetés eseményei időrendben: Zello rádióadások (visszahallgatható hanggal és – ha elérhető – átirattal),
+  szöveges üzenetek, kiküldött célpontok, megérkezések, résztvevő-változások és saját <b>naplóbejegyzések</b>.
+  Szűrhető, és <b>CSV</b>-be menthető a jelentéshez. A hanganyag néhány perc késéssel érkezik.</p>
+
+<h2 id="dron">12. Drón: élőkép és repült útvonal</h2>
+<h3>Élőkép beállítása (egyszer, pilótánként)</h3>
+<ol class="steps">
+  <li>Fejléc <b>🚁</b> → a képablakban <b>⚙ Beállítás</b>.</li>
+  <li><b>Szerver címe</b> (admin): laptopnál <code>rtmp://&lt;laptop-IP&gt;:1935</code> – a laptop IP-je azon a wifin /
+    hotspoton, amelyen a pilóta is van (Windows: <code>ipconfig</code>). Ha a laptop másik hálózatra kerül, csak ezt kell átírni.</li>
+  <li><b>Új csatorna</b>: név (pl. „Kereső 7 – Lito X1”) + Zello-fiók. A <b>pilóta-link</b> a vágólapra kerül –
+    küldd el a pilótának Zellón. (Keresők fülön a drón pilóta szerepnél: <i>🚁 Élőkép beállítása</i>.)</li>
+  <li>A pilóta a telefonján megnyitja a linket (belépés nélkül), kimásolja a <b>saját, állandó</b> címét, és a
+    DJI Fly-ban: (⋯) → Átvitel → Élő közvetítés → <b>RTMP</b> → beillesztés → Indítás.</li>
+</ol>
+<p>A cím <b>állandó</b>: minden bevetésnél ugyanaz. Csak akkor változik, ha a szervercím változik, vagy új kulcsot
+  kértek (<i>Új kulcs</i> – ha a link illetéktelen kézbe került). Élő adásnál a 🚁 gombon piros pötty látszik; több
+  drónnál a képablakban lehet váltani. Az ablak húzható és nagyítható.</p>
+<h3>Repült útvonal</h3>
+<p>Keresők fül → Import → <i>🚁 Drón repülési napló</i>: a DJI repülési napló (CSV/KML/GPX) a drón útvonalát
+  szélesebb (30 m) lefedettséggel adja hozzá.</p>
+
+<h2 id="import">13. Nyomvonal import (GPX / FIT / CSV / KML)</h2>
+<p>Keresők fül → Import: utólag (lezárt bevetésnél is) hozzáadható egy kereső teljes útja – Garmin óra
+  (Garmin Connect → tevékenység → ⚙ → <i>Exportálás GPX-be</i>), Strava, Suunto, telefonos GPS-app. Választható
+  meglévő résztvevő vagy <b>új, nem Zellós személy</b> (pl. kutyás). Csak a bevetés idejére eső pontok kerülnek be.</p>
+
+<h2 id="terkep">14. Térképek, időcsúszka</h2>
+<ul>
+  <li><b>Alaptérképek</b> (jobb felső rétegválasztó): turistatérkép (OpenTopoMap), OpenStreetMap, légifotók
+    (Esri, Esri Clarity, Lechner 2025/2023 állami ortofotó, Sentinel-2 műholdkép). Lakott területen a légifotó
+    sokat segít (udvarok, kerítések, ösvények).</li>
+  <li><b>Pontatlan GPS-pontok (szürke)</b> réteg: azok a pozíciók, ahol a telefon a pontosságot rosszabbnak jelezte
+    a beállított határnál (alapból ±50 m) – jellemzően épületben, sűrű erdőben, szurdokban. Ezek <b>nem</b> számítanak
+    bele a nyomvonalba és a lefedettségbe; alapból rejtve vannak, a rétegválasztóban kapcsolhatók be. Ha egy keresőnél
+    sok ilyen van, kérd meg, hogy ellenőrizze a telefon helymeghatározását (pontos hely bekapcsolva).</li>
+  <li><b>Időcsúszka:</b> ▶ visszajátszás 10×–300× sebességgel, vagy ugrás egy időpontra – a nyomvonal, a jelölők és a
+    lefedettség az adott pillanat szerint. <i>Élő</i> = vissza.</li>
+</ul>
+
+<h2 id="export">15. Export, CalTopo</h2>
+<p>Bevetés fül vagy Korábbi bevetések: <b>GPX</b> (nyomvonalak + szektorhatárok + pontok), <b>KML</b> és <b>GeoJSON</b>
+  (nyomvonalak, szektorok %-kal, lefedettség, pontok, színekkel). CalTopo: <i>Import</i> → fájl. A napló CSV-ben menthető.</p>
+
+<h2 id="fiok">16. Fiók, jelszó, felhasználók</h2>
+<ul>
+  <li><b>👤 Fiók → Jelszó módosítása</b>: a jelenlegi jelszóval; legalább 10 karakter. Csere után a többi eszközön kilép.</li>
+  <li><b>Elfelejtett jelszó:</b> kérj egy admintól <b>ideiglenes jelszót</b>. Ezzel belépve először saját jelszót kell megadni.</li>
+  <li><b>Admin</b> (👤 Fiók → Felhasználók): új irányító (ideiglenes jelszóval), ideiglenes jelszó kiadása, adminjog,
+    letiltás, törlés. Csak admin: bevetés törlése, visszajelzések és statisztika, diagnosztika, drón szervercím,
+    csatorna törlése.</li>
+  <li>Mindenki a <b>saját fiókjával</b> dolgozzon – így a naplóban látszik, ki mit csinált. Az admin fiók csak karbantartásra.</li>
+</ul>
+
+<h2 id="visszajelzes">17. Visszajelzés</h2>
+<p><b>💬</b>: hiba, hiányzó funkció, ötlet – 1-2 mondat. Személyes adatot (eltűnt személy neve) ne írj bele.
+  Ezekből fejlesztjük tovább a rendszert.</p>
+
+<h2 id="adatvedelem">18. Adatvédelem</h2>
+<ul>
+  <li>Helyadatot <b>csak aktív bevetés alatt</b> és csak a <b>résztvevőkről</b> gyűjtünk.</li>
+  <li>A lezárt bevetések adatai <b>90 nap</b> után automatikusan törlődnek; admin korábban is törölhet.</li>
+  <li>Az eltűnt személy adatait ne írd szektor- vagy pontnévbe, megjegyzésbe, visszajelzésbe.</li>
+  <li>Exportált fájlokat (GPX/KML) csak a hivatalos jelentéshez használd, és tárold biztonságosan.</li>
+</ul>
+
+<p>A teljes szöveg: <a href="/static/help/adatvedelem.html">Adatkezelési tájékoztató</a>
+  (a belépési oldalról is elérhető – új keresőknek ezt is add oda).</p>
+
+<h2 id="hiba">19. Ha valami nem működik</h2>
+<table>
+  <tr><th>Tünet</th><th>Mit tegyél</th></tr>
+  <tr><td>Egy kereső nem látszik / szürke</td><td>Zello fut-e, helymeghatározás „Mindig”, akku-optimalizálás kikapcsolva,
+    a résztvevők között van-e. Mondd be neki rádión.</td></tr>
+  <tr><td>A fejlécben a Zello kapcsolat piros</td><td>Internet a gépen? Néhány perc múlva magától újrapróbál. Ha marad: üzemeltető.</td></tr>
+  <tr><td>A célpont nem ment ki Zellón</td><td>Be van-e állítva a csatorna (Bevetés fül); a kereső tagja-e. Addig: SMS / bemondás.</td></tr>
+  <tr><td>Nincs drónkép</td><td>A pilóta telefonja ugyanazon a wifin / hotspoton van? Jó a szervercím (⚙)? A pilóta-oldalon „● ÉLŐ”?</td></tr>
+  <tr><td>what3words hiba</td><td>Internet kell hozzá; a hely koordinátával akkor is megadható.</td></tr>
+  <tr><td>Kiléptetett a rendszer</td><td>Lejárt a munkamenet (12 óra) vagy jelszót cseréltek – lépj be újra.</td></tr>
+</table>
+<p>Hibát a <b>💬 visszajelzésben</b> jelezz; az admin diagnosztikai jelentést tud letölteni.</p>
+
+<p class="noprint"><button type="button" class="print-btn">Nyomtatás / PDF</button></p>
+</main>
+<script src="/static/help/help.js"></script>
+</body>
+</html>

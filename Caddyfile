@@ -1,0 +1,25 @@
+# A DOMAIN környezeti változó a .env-ből jön (pl. ic.example.org).
+# Valós domain esetén a Caddy automatikusan Let's Encrypt tanúsítványt kér.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# keresők / archívumok / AI-crawlerek kizárása (az app is beállítja; itt a Caddy saját válaszaira is)
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	# a MediaMTX belső hitelesítési végpontja kívülről nem érhető el
+	respond /internal/* 404
+
+	# Ismert crawlerek / AI-robotok: 403. FIGYELEM: ez csak a jóhiszemű, magát becsületesen azonosító
+	# robotokat állítja meg (a User-Agent tetszőlegesen hamisítható). A valódi védelem a bejelentkezés.
+	# A robots.txt-t ők is megkapják, hogy lássák a tiltást.
+	@crawlers {
+		header_regexp User-Agent (?i)(googlebot|bingbot|yandex|baiduspider|duckduckbot|applebot|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|anthropic-ai|google-extended|ccbot|perplexitybot|bytespider|ia_archiver|archive\.org_bot|amazonbot|meta-externalagent|facebookexternalhit|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot)
+		not path /robots.txt
+	}
+	respond @crawlers 403
+
+	reverse_proxy app:8000
+}

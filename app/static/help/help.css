@@ -1,0 +1,37 @@
+:root { --red: #b71c1c; --ink: #1d1d1f; --muted: #5f6368; --line: #e3e3e6; --bg: #fff; --soft: #f6f6f8; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ececf0; --muted: #a8a8b0; --line: #34343a; --bg: #17171a; --soft: #222227; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 16px 16px 64px; }
+header.top { background: var(--red); color: #fff; padding: 14px 16px; }
+header.top .wrap { padding: 0 16px; }
+header.top h1 { margin: 0; font-size: 1.35rem; }
+header.top p { margin: 2px 0 0; opacity: .9; font-size: .95rem; }
+h2 { margin: 36px 0 8px; padding-top: 8px; border-top: 2px solid var(--line); font-size: 1.3rem; }
+h3 { margin: 22px 0 6px; font-size: 1.08rem; }
+a { color: var(--red); }
+code, kbd { background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; font-size: .92em; }
+nav.toc { background: var(--soft); border-radius: 10px; padding: 10px 16px; margin: 16px 0; }
+nav.toc ol { margin: 6px 0; padding-left: 20px; columns: 2; column-gap: 28px; }
+@media (max-width: 600px) { nav.toc ol { columns: 1; } }
+.box { border-left: 4px solid var(--red); background: var(--soft); padding: 8px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.box.ok { border-color: #2e7d32; }
+.box.warn { border-color: #ef6c00; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: .95rem; }
+th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: var(--soft); }
+ol.steps > li { margin: 4px 0; }
+.big { font-size: 1.1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.card h3 { margin-top: 4px; }
+.noprint { }
+.todo { background: #fff3c4; color: #5a4300; padding: 0 4px; border-radius: 4px; }
+@media print {
+  .noprint, nav.toc { display: none; }
+  header.top { background: none; color: #000; border-bottom: 3px solid #000; }
+  body { font-size: 12pt; }
+  h2 { break-after: avoid; }
+  .card, .box, table { break-inside: avoid; }
+  a { color: #000; text-decoration: none; }
+}

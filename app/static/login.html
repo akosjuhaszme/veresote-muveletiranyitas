@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b71c1c">
+  <title>VeresÖTE Műveletirányítás – Bejelentkezés</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+  <form id="login" class="login-card">
+    <h1>VeresÖTE</h1>
+    <p class="muted">Műveletirányítás</p>
+    <label>Felhasználónév <input name="username" autocomplete="username" required autofocus></label>
+    <label>Jelszó <input name="password" type="password" autocomplete="current-password" required></label>
+    <p id="err" class="error" role="alert" hidden></p>
+    <button class="btn primary" type="submit">Belépés</button>
+    <p class="small"><a href="/static/help/kereso.html">Keresőknek: gyorstalpaló</a> ·
+      <a href="/static/help/adatvedelem.html">Adatkezelési tájékoztató</a></p>
+    <details class="forgot">
+      <summary>Elfelejtett jelszó?</summary>
+      <p class="small muted">Kérj egy adminisztrátortól ideiglenes jelszót (Fiók → Felhasználók →
+        Ideiglenes jelszó). Belépés után a program kéri, hogy cseréld le a sajátodra.</p>
+    </details>
+    <p class="small muted login-version" id="appVersion"></p>
+  </form>
+  <script src="/static/login.js"></script>
+</body>
+</html>

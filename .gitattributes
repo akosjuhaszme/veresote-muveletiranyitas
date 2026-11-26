@@ -1,0 +1,7 @@
+# Minden szövegfájl LF sorvéggel (a szerver Linux: a CRLF-es .sh nem fut, és a git archive is ezt csomagolja)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.gz binary
+*.db binary

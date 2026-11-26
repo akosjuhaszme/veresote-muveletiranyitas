@@ -1,0 +1,23 @@
+# Titkok
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Adatok
+data/
+*.db
+*.sqlite3
+
+# Egyéb
+.DS_Store
+.idea/
+.vscode/
+.env.test

@@ -1,0 +1,25 @@
+# Fejlesztés Zello-fiók nélkül, HTTPS nélkül: docker compose -f docker-compose.mock.yml up --build
+# Megnyitás: http://localhost:8000  (felhasználó: admin / jelszó: admin-jelszo)
+# A demó-jelszó CSAK itt, helyben (127.0.0.1, COOKIE_SECURE=false) működik; éles módban vagy nyilvános
+# (COOKIE_SECURE=true) teszten az app ezzel a jelszóval nem indul el.
+services:
+  app:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    environment:
+      MOCK_MODE: "true"
+      MOCK_SPEED_FACTOR: "5"
+      POLL_INTERVAL_SECONDS: "10"
+      SECRET_KEY: "csak-fejleszteshez"
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin-jelszo
+      COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - zsar-mock-data:/data
+
+volumes:
+  zsar-mock-data:

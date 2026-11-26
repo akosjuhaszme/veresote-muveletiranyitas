@@ -1,0 +1,44 @@
+# Délutáni / pilot teszt a laptopról, nyilvános HTTPS-címmel (Cloudflare Quick Tunnel, ingyenes, regisztráció nélkül).
+#   1) cp .env.test.example .env.test   és töltsd ki (ADMIN_PASSWORD!)
+#   2) docker compose -f docker-compose.test.yml up --build -d
+#   3) a nyilvános cím:  docker compose -f docker-compose.test.yml logs tunnel   → https://….trycloudflare.com
+# A cím minden indításkor új. Leállítás: docker compose -f docker-compose.test.yml down
+services:
+  app:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    restart: unless-stopped
+    env_file: .env.test
+    environment:
+      DATABASE_URL: sqlite:////data/zello_sar.db
+      AUDIO_DIR: /data/audio
+      COOKIE_SECURE: "true"   # a tunnel HTTPS-t ad
+      TRUST_CF_CONNECTING_IP: "true"  # a belépési korlát tesztelőnként (IP-nként) működjön
+    volumes:
+      - zsar-test-data:/data
+    # helyben is elérhető: http://localhost:8000 (csak erről a gépről)
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # Drón élőkép: RTMP-fogadás (1935), HLS csak belül. Bekapcsolás: DRONE_STREAM_KEY a .env-ben.
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.3
+    restart: unless-stopped
+    depends_on:
+      - app
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "1935:1935"   # a pilóta telefonja ugyanazon a wifin/hotspoton: rtmp://<laptop-IP>:1935/drone?...
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.7
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: tunnel --no-autoupdate --url http://app:8000
+
+volumes:
+  zsar-test-data:

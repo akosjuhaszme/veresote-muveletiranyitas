@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Drón élőkép – pilóta</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+  <main class="login-card pilot-card">
+    <h1>VeresÖTE</h1>
+    <p class="muted">Drón élőkép – pilóta beállítás</p>
+    <p id="err" class="error" role="alert" hidden></p>
+    <div id="ok" hidden>
+      <p>Csatorna: <b id="name"></b> <span id="live" class="chip">…</span></p>
+      <p id="noServer" class="error" hidden>Az irányítás még nem adta meg a szerver címét – kérd meg őket, hogy állítsák be (Drón → Beállítás).</p>
+      <h3>1. Másold ki a címet</h3>
+      <p class="small muted">Ez a te saját, állandó címed: egyszer kell beállítani, minden bevetésnél ugyanaz.</p>
+      <textarea id="url" rows="3" readonly></textarea>
+      <button class="btn primary" type="button" id="copy">Cím másolása</button>
+      <h3>2. DJI Fly</h3>
+      <ol class="small">
+        <li>Kamera nézet → <b>•••</b> (beállítások) → <b>Átvitel</b> → <b>Élő közvetítés</b>.</li>
+        <li>Válaszd: <b>RTMP</b> (egyéni / Custom RTMP).</li>
+        <li>Illeszd be a fenti címet, majd <b>Indítás</b>.</li>
+        <li>A telefon ugyanazon a wifin / hotspoton legyen, mint az irányítás gépe (ha az a laptop).</li>
+      </ol>
+      <p class="small muted">Ha az alkalmazás külön kéri: szerver <code id="server"></code>, stream kulcs <code id="key"></code>.</p>
+      <h3>3. Ellenőrzés</h3>
+      <p class="small">Ha fent <b>● ÉLŐ</b> látszik, az irányítás látja a képet. Ez az oldal 10 mp-enként frissül.</p>
+      <p class="small muted">A címet ne oszd meg másokkal – aki ismeri, képet küldhet a csatornára.</p>
+    </div>
+  </main>
+  <script src="/static/pilot.js"></script>
+</body>
+</html>
