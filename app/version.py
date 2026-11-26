@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 # Kiadásonként léptetendő (ÉÉÉÉ.HH.NN, azonos napon több kiadásnál .2, .3 …)
-APP_VERSION = "2026.11.22"
+APP_VERSION = "2026.11.26"
 
 _SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
