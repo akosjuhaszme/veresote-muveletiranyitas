@@ -10,7 +10,9 @@
 const SHELL = "zsar-shell-v1";
 const API = "zsar-api-v2";
 const TILES = "zsar-tiles-v1";
+const META = "zsar-meta-v1";
 const MAX_TILES = 3000;
+const API_BLOCKED_KEY = "/__sw/api-blocked-until";
 
 // csak ezek az olvasó végpontok kerülnek a helyi másolatba (a többi mindig a hálózatról jön)
 const API_CACHEABLE = [
@@ -27,10 +29,25 @@ const CDN_HOSTS = /^(unpkg\.com|cdn\.jsdelivr\.net)$/;
 let apiStoreBlockedUntil = 0;
 const corsFailedHosts = new Set();
 
+async function readApiStoreBlock() {
+  if (apiStoreBlockedUntil !== 0) return apiStoreBlockedUntil;
+  try {
+    const meta = await caches.open(META);
+    const marker = await meta.match(API_BLOCKED_KEY);
+    if (marker) {
+      const timestamp = Number(await marker.text());
+      if (Number.isFinite(timestamp) && timestamp > 0) apiStoreBlockedUntil = timestamp;
+    }
+  } catch (err) {
+    console.warn("API-gyorsítótár blokkolásának olvasása sikertelen:", err);
+  }
+  return apiStoreBlockedUntil;
+}
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
-    const keep = new Set([SHELL, API, TILES]);
+    const keep = new Set([SHELL, API, TILES, META]);
     for (const k of await caches.keys()) if (!keep.has(k)) await caches.delete(k);
     await self.clients.claim();
   })());
@@ -40,33 +57,43 @@ self.addEventListener("message", (e) => {
   // kijelentkezés / belépési oldal: a helyi adatmásolat törlése
   if (e.data && e.data.type === "clear-data") {
     apiStoreBlockedUntil = Date.now() + 15000;
-    e.waitUntil(caches.delete(API));
+    e.waitUntil((async () => {
+      const meta = await caches.open(META);
+      await Promise.all([
+        caches.delete(API),
+        meta.put(API_BLOCKED_KEY, new Response(String(apiStoreBlockedUntil), {
+          headers: {"Content-Type": "text/plain"}
+        })),
+      ]);
+    })());
   }
 });
 
 async function networkFirst(req, cacheName, {mark = false, store = true} = {}) {
   const cache = await caches.open(cacheName);
+  let hit = await cache.match(req, {ignoreVary: true});
+  if (mark) {
+    if (hit && !(Number(hit.headers.get("X-Offline-Allow")) > Date.now() / 1000)) {
+      await cache.delete(req);
+      hit = null;
+    }
+  }
+
   let timeout;
   let res;
-  try {
-    // időkorlát Promise.race-szel: navigációs kérést (mode "navigate") nem szabad RequestInit-tel újraépíteni
-    res = await Promise.race([fetch(req), new Promise((_, reject) => {
-      timeout = setTimeout(() => reject(new Error("Időtúllépés (8 s)")), 8000);
-    })]);
-  } catch (err) {
-    clearTimeout(timeout);
-    if (mark) {
-      const hit = await cache.match(req, {ignoreVary: true});
-      if (hit && Number(hit.headers.get("X-Offline-Allow")) > Date.now() / 1000) {
-        return markedOfflineHit(hit);
-      }
-      if (hit) await cache.delete(req);
+  if (hit) {
+    try {
+      // időkorlát Promise.race-szel: navigációs kérést (mode "navigate") nem szabad RequestInit-tel újraépíteni
+      res = await Promise.race([fetch(req), new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("Időtúllépés (8 s)")), 8000);
+      })]);
+    } catch (err) {
+      clearTimeout(timeout);
+      if (mark) return markedOfflineHit(hit);
+      return hit;
     }
-    if (!mark) {
-      const hit = await cache.match(req, {ignoreVary: true});
-      if (hit) return hit;
-    }
-    throw err;
+  } else {
+    res = await fetch(req);
   }
   clearTimeout(timeout);
 
@@ -91,7 +118,7 @@ async function networkFirst(req, cacheName, {mark = false, store = true} = {}) {
     if (allow === null) {
       await caches.delete(API);
     } else if (Number.isFinite(expires) && expires > Date.now() / 1000) {
-      if (Date.now() >= apiStoreBlockedUntil) {
+      if (Date.now() >= await readApiStoreBlock()) {
         try { await cache.put(req, res.clone()); } catch (err) { console.warn("API-gyorsítótár mentése sikertelen:", err); }
       }
     } else {
@@ -156,7 +183,12 @@ async function tile(req) {
     }
   }
   try {
-    const res = await fetch(new Request(req.url, {mode: "cors", credentials: "omit"}));
+    const res = await fetch(new Request(req.url, {
+      mode: "cors",
+      credentials: "omit",
+      referrer: req.referrer,
+      referrerPolicy: req.referrerPolicy,
+    }));
     if (res.ok && res.type !== "opaque") {
       try {
         await cache.put(req, res.clone());

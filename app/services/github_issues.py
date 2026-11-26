@@ -27,10 +27,14 @@ def enabled(settings: Settings) -> bool:
 
 
 def issue_payload(f: Feedback) -> dict:
-    first = (f.text.strip().splitlines() or [""])[0]
+    def neutralize_user_text(text: str) -> str:
+        return text.replace("@", "@\u200b").replace("#", "#\u200b")
+
+    user_text = neutralize_user_text(f.text.strip())
+    first = (user_text.splitlines() or [""])[0]
     title = f"[visszajelzés #{f.id}] {CATEGORY_LABELS.get(f.category, f.category)}: {first[:80]}"
     body = "\n".join([
-        f.text.strip(),
+        user_text,
         "",
         "---",
         f"- Kategória: {CATEGORY_LABELS.get(f.category, f.category)}",

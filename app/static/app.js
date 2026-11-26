@@ -88,6 +88,12 @@ async function api(path, opts = {}) {
   }
   if (r.headers.get("X-Offline-Cache") === "1") setOffline(true, r.headers.get("X-Offline-Date"));
   else if (conn.offline && r.ok) setOffline(false);
+  if ([502, 503, 504].includes(r.status)) {
+    setOffline(true);
+    const err = new Error(method === "GET" ? "Nincs kapcsolat a szerverrel" : OFFLINE_MSG);
+    err.isApi = true; err.offline = true;
+    throw err;
+  }
   if (r.status === 401) { location.href = "/login"; throw new Error("Bejelentkezés szükséges"); }
   const data = await r.json().catch(() => null);
   if (!r.ok) {
@@ -1767,7 +1773,8 @@ async function renderUsers() {
 async function renderDevices() {
   const devices = await api("/api/devices");
   const act = (fn) => run(async () => { await fn(); await renderDevices(); });
-  $("#accDeviceList").replaceChildren(...devices.map((d) =>
+  const sortedDevices = [...devices].sort((a, b) => Number(Boolean(a.revoked)) - Number(Boolean(b.revoked)));
+  $("#accDeviceList").replaceChildren(...sortedDevices.map((d) =>
     el("div", {class: "item"},
       el("div", {class: "head"}, el("b", {}, d.name),
         d.this_device ? el("span", {class: "small muted"}, "(ez a gép)") : null,
@@ -1775,7 +1782,7 @@ async function renderDevices() {
       el("div", {class: "meta"},
         el("span", {}, `Kijelölve: ${accDate(d.created_at)}`),
         el("span", {}, `Utoljára észlelve: ${accDate(d.last_seen_at)}`)),
-      el("button", {class: "btn small danger", type: "button", onclick: act(async () => {
+      d.revoked ? null : el("button", {class: "btn small danger", type: "button", onclick: act(async () => {
         if (!confirm(`Visszavonod a(z) „${d.name}” gép kijelölését?`)) return;
         await api(`/api/devices/${d.id}`, {method: "DELETE"});
         if (d.this_device) await clearOfflineData();  // ezen a gépen azonnal törlődjön a helyi másolat

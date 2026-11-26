@@ -26,6 +26,9 @@ commitot, és hozz létre hozzá Release-t.
 - Offline kliens: kijelentkezéskor előbb leállnak a háttérlekérdezések, és a helyi másolat nem töltődhet újra;
   a felület régi JS/CSS-verziói törlődnek a böngészőből; a CORS nélküli térképszolgáltatók csempéit a böngésző
   nem kéri le kétszer.
+- Átnézés utáni javítások: az OpenStreetMap-csempék Referer-szabálya megmarad a service workerben; a 8 mp-es
+  időkorlát csak mentett másolat mellett él; 502/503/504-nél is offline sáv; a visszajelzésben lévő @név / #szám nem
+  értesít GitHub-felhasználót; visszavont gépnél nincs „Visszavonás” gomb.
 
 **Biztonság**
 - Új és cserélt jelszó legfeljebb 72 bájt lehet. A bcrypt csak az első 72 bájtot használja, így egy gyenge eleje és

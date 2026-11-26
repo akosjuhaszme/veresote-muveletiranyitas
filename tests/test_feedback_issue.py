@@ -80,3 +80,14 @@ def test_repo_setting_is_validated() -> None:
 
     with pytest.raises(ValidationError):
         make_settings(GITHUB_FEEDBACK_REPO="https://evil.example/x")
+
+
+def test_mentions_and_issue_refs_are_neutralized() -> None:
+    """A szövegben lévő @név és #szám ne értesítsen GitHub-felhasználót / ne linkeljen issue-t."""
+    from app.services.github_issues import issue_payload
+
+    f = Feedback(id=7, category="hiba", text="@kovacs nézd meg, ugyanaz mint #12", author="admin", app_version="x")
+    p = issue_payload(f)
+    for part in (p["title"], p["body"]):
+        assert "@kovacs" not in part and "#12" not in part
+    assert "kovacs" in p["body"] and "12" in p["body"]  # a tartalom megmarad, csak semlegesítve
