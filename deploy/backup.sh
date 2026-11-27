@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # VeresÖTE Műveletirányítás – napi SQLite-mentés a szerveren (a host oldalon fut, nem a konténerben).
 #
-#   cd ~/zsar-prod && bash deploy/backup.sh     # az éles compose projekttel (zsar-prod)
+#   cd ~/veresote-muveletiranyitas && bash deploy/backup.sh     # az éles compose projekttel (alapból a mappa neve)
 #
 # Mit csinál:
 #   1. a futó app konténerben konzisztens mentést készít (python -m app.cli backup, SQLite online backup API,
@@ -13,12 +13,12 @@
 #      a mentésekből is eltűnnek – a tájékoztatóban szereplő megőrzési idővel összhangban kell lennie).
 #
 # Ütemezés (cron): szerverszintű beállítás, például:
-#   15 3 * * *  cd /home/ubuntu/zsar-prod && bash deploy/backup.sh >> /home/ubuntu/zsar-backup.log 2>&1
+#   15 3 * * *  cd /home/ubuntu/veresote-muveletiranyitas && bash deploy/backup.sh >> /home/ubuntu/muveletiranyitas-backup.log 2>&1
 set -euo pipefail
 umask 077
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml}"
-PROJECT="${PROJECT:-zsar-prod}"
+PROJECT="${PROJECT:-veresote-muveletiranyitas}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/zsar-backups}"
 KEEP="${KEEP:-14}"
 BACKUP_AGE_RECIPIENT="${BACKUP_AGE_RECIPIENT:-}"
