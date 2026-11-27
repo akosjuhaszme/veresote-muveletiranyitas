@@ -118,6 +118,7 @@ szolgáltatást futtatni. Ilyenkor publikáld a 8000-es portot, és a proxy fel�
 | `MOCK_MODE` | `false` | `true`: szimulált keresők, Zello-fiók nélkül |
 | `MOCK_SEARCHERS` / `MOCK_SPEED_FACTOR` | `8` / `1` | Szimulált keresők száma és mozgásuk gyorsítása |
 | `DOMAIN` | – | Domain a Caddy HTTPS-hez |
+| `CADDY_BIND` | `0.0.0.0` | A Caddy által használt hostcím |
 | `SECRET_KEY` | – | Session-cookie aláíró kulcs. **Kötelező élesben**, min. 32 karakter; gyenge vagy példaértékkel az app nem indul. Generálás: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | – | Első koordinátor (csak üres adatbázisnál jön létre). A jelszó min. 12 karakter, nem tartalmazhatja a felhasználónevet, és nem lehet ismert példajelszó (pl. `admin-jelszo`); különben éles módban (és nyilvános, `COOKIE_SECURE=true` teszten) az app érthető hibaüzenettel leáll |
 | `SESSION_MAX_AGE_HOURS` | `12` | Ennyi idő után újra be kell lépni |
@@ -447,6 +448,15 @@ A tesztek lefedik:
 - a riasztásokat,
 - az export formátumokat (GPX/KML/GeoJSON szerkezet),
 - a teljes API-folyamatot mock klienssel (belépés, CSRF, bevetés, pollozás, szektorok, lefedettség, zárás, export, törlés) és a megőrzési törlést.
+
+### Böngészőtesztek
+
+Egyszer telepítsd a Chromiumot: `python -m playwright install chromium`, majd futtasd a teszteket: `pytest -m browser`.
+A böngészőtesztek ellenőrzik, hogy a service worker kezeli az oldalt és gyorsítótárazza a vázat, a nem kijelölt eszközön
+nem marad bevetési adat, kijelölt eszközön offline is látszik az utolsó állapot narancssárga sávval, kijelentkezéskor
+törlődik a helyi másolat és megmarad az írási tilalom, hálózati kieséskor megjelenik a sáv, visszatéréskor eltűnik.
+A megszokott `pytest` futás alapértelmezetten kihagyja őket. Saját, szabad localhost-porton indított szervert használnak
+ideiglenes SQLite-adatbázissal, ezért `.env` fájl nem kell hozzájuk.
 
 ## 10. Architektúra
 

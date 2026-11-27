@@ -37,6 +37,7 @@ nano .env
 | `MOCK_MODE` | `false` |
 | `ZELLO_NETWORK`, `ZELLO_USERNAME`, `ZELLO_PASSWORD`, `ZELLO_API_KEY` | A Zello Work hálózat és az alkalmazáshoz létrehozott fiók hozzáférési adatai |
 | `DOMAIN` | A DNS-ben beállított domain, például `ic.example.org` |
+| `CADDY_BIND` | (opcionális) a szerver privát IPv4-címe, ha a 443-at más szolgáltatás (pl. `tailscale serve`) is használja |
 | `SECRET_KEY` | Egyedi, legalább 32 karakteres véletlen érték. Generálás: `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Az első koordinátor belépése; egyedi, erős jelszó, legalább 12 karakter |
 | `COOKIE_SECURE` | `true` |

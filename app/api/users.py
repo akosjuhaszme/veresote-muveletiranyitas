@@ -7,12 +7,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.auth import USERNAME_RE, generate_temp_password, hash_password, require_admin
 from app.db import get_db
-from app.models import AppUser
+from app.models import AppUser, Feedback
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/users", tags=["users"], dependencies=[Depends(require_admin)])
@@ -109,6 +109,7 @@ def delete(uid: int, db: Session = Depends(get_db), admin: AppUser = Depends(req
     if u.id == admin.id:
         raise HTTPException(400, "Saját magadat nem törölheted")
     _guard_last_admin(db, u)
+    db.execute(update(Feedback).where(Feedback.author == u.username).values(author=f"törölt felhasználó #{u.id}"))
     db.delete(u)
     db.commit()
     log.info("Felhasználó törölve: %s – %s", u.username, admin.username)

@@ -218,6 +218,8 @@ class Feedback(Base):
     created_at: Mapped[int] = mapped_column(Integer, default=now_ts)
     app_version: Mapped[str | None] = mapped_column(String(40), nullable=True)  # melyik verzióban írták
     issue_number: Mapped[int | None] = mapped_column(Integer, nullable=True)  # automatikusan nyitott GitHub-issue
+    status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    fixed_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
     images: Mapped[list[FeedbackImage]] = relationship(cascade="all, delete-orphan", passive_deletes=True,
                                                        order_by="FeedbackImage.id")
 

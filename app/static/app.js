@@ -1718,6 +1718,13 @@ async function openAccount(force = false) {
   $("#formPassword").reset();
   $("#accTemp").hidden = true;
   if (!d.open) d.showModal();
+  if (!force) {
+    try {
+      await renderMyFeedback();
+    } catch {
+      $("#accMyFeedback").replaceChildren(el("div", {class: "small muted"}, "A visszajelzések most nem tölthetők be."));
+    }
+  }
   if (S.isAdmin && !force) {
     await renderUsers();
     await renderDevices();
@@ -1737,6 +1744,23 @@ $("#formPassword").addEventListener("submit", run(async (e) => {
   S.me = me;
 }));
 const accDate = (ts) => ts ? fmtDateTime(ts) : "még nem lépett be";
+async function renderMyFeedback() {
+  const rows = await api("/api/feedback/mine");
+  const list = $("#accMyFeedback");
+  if (!rows.length) {
+    list.replaceChildren(el("div", {class: "small muted"}, "Még nem küldtél visszajelzést."));
+    return;
+  }
+  list.replaceChildren(...rows.map((f) => {
+    const status = f.status_label + (f.status === "javitva" && f.fixed_version
+      ? ` – a(z) ${f.fixed_version} verzióban` : "");
+    const text = f.text.length > 140 ? `${f.text.slice(0, 137)}…` : f.text;
+    return el("div", {class: "item"},
+      el("div", {class: "head"}, el("b", {}, f.category_label), el("span", {class: "chip"}, status)),
+      el("div", {class: "meta"}, el("span", {}, accDate(f.created_at))),
+      el("div", {class: "small"}, text));
+  }));
+}
 function showTempPassword(username, pw) {
   const box = $("#accTemp");
   box.replaceChildren(el("div", {}, `Ideiglenes jelszó – `, el("b", {}, username), ":"),

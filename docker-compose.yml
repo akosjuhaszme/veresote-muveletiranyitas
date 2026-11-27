@@ -35,10 +35,12 @@ services:
     restart: unless-stopped
     depends_on:
       - app
+    # Alapértelmezésben minden interfészen figyel; ha más szolgáltatás (pl. tailscale serve) egy másik interfészen használja a 443-at, add meg a szerver privát IPv4-címét a CADDY_BIND változóban.
+    # Csak IPv4: ha a gépnek később nyilvános IPv6-címe lesz, ahhoz külön portkötés kell.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${CADDY_BIND:-0.0.0.0}:80:80"
+      - "${CADDY_BIND:-0.0.0.0}:443:443"
+      - "${CADDY_BIND:-0.0.0.0}:443:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?A DOMAIN nincs megadva a .env-ben (pl. ic.example.org)}
     volumes:

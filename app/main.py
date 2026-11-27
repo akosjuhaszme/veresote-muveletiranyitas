@@ -38,6 +38,7 @@ from app.db import init_engine, session_factory
 from app.logging_setup import setup_logging
 from app.services.poller import Poller
 from app.services.retention import retention_loop
+from app.services import github_issues
 from app.zello.base import ZelloClient
 from app.zello.factory import create_zello_client
 
@@ -145,6 +146,8 @@ def create_app(settings: Settings | None = None, zello_client: ZelloClient | Non
         if start_background:
             poller.start()
             tasks.append(asyncio.create_task(retention_loop(sessions, settings.retention_days, audio_dir=settings.audio_dir)))
+            if github_issues.enabled(settings):
+                tasks.append(asyncio.create_task(github_issues.feedback_sync_loop(settings)))
         if not settings.secret_key.get_secret_value():
             log.warning("SECRET_KEY nincs beállítva – ideiglenes kulcs, újraindításkor mindenki kijelentkezik")
         try:

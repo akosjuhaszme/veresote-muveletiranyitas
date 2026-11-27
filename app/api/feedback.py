@@ -26,6 +26,8 @@ router = APIRouter(prefix="/api", tags=["feedback"], dependencies=[Depends(curre
 client_log = logging.getLogger("app.client")
 
 CATEGORIES = {"hiba": "Hiba", "hianyzik": "Hiányzó funkció", "otlet": "Ötlet", "egyeb": "Egyéb"}
+STATUS_LABELS = {"beerkezett": "Beérkezett", "folyamatban": "Folyamatban", "javitva": "Javítva",
+                 "lezarva": "Lezárva"}
 
 
 class FeedbackIn(BaseModel):
@@ -39,7 +41,9 @@ def _dict(f: Feedback) -> dict[str, Any]:
     return {"id": f.id, "mission_id": f.mission_id, "mission_name": f.mission_name, "category": f.category,
             "category_label": CATEGORIES.get(f.category, f.category), "text": f.text, "context": f.context,
             "author": f.author, "created_at": f.created_at, "images": [i.id for i in f.images],
-            "app_version": f.app_version, "issue_number": f.issue_number}
+            "app_version": f.app_version, "issue_number": f.issue_number,
+            "status": f.status or "beerkezett", "status_label": STATUS_LABELS.get(f.status or "beerkezett"),
+            "fixed_version": f.fixed_version}
 
 
 @router.post("/feedback", status_code=201)
@@ -57,6 +61,20 @@ def add_feedback(body: FeedbackIn, request: Request, background: BackgroundTasks
     if github_issues.enabled(settings):  # értesítés a fejlesztőknek (háttérben, a válasz nem vár rá)
         background.add_task(github_issues.send_feedback_issue, settings, f.id)
     return _dict(f)
+
+
+@router.get("/feedback/mine")
+def my_feedback(db: Session = Depends(get_db), user: AppUser = Depends(current_user)) -> list[dict[str, Any]]:
+    rows = db.scalars(select(Feedback).where(Feedback.author == user.username)
+                      .order_by(Feedback.created_at.desc())).all()
+    result = []
+    for f in rows:
+        status = f.status or "beerkezett"
+        result.append({"id": f.id, "created_at": f.created_at,
+                       "category_label": CATEGORIES.get(f.category, f.category), "text": f.text,
+                       "status": status, "status_label": STATUS_LABELS.get(status),
+                       "fixed_version": f.fixed_version})
+    return result
 
 
 MAX_IMAGES_PER_FEEDBACK = 3

@@ -7,6 +7,23 @@ kap. A visszajelzések eltárolják, melyik verzióban írták őket.
 
 Új kiadáskor: léptesd az `APP_VERSION`-t, írd ide a változásokat (PR-ekkel), telepítés után címkézd a telepített
 commitot, és hozz létre hozzá Release-t.
+A kiadott issue-k kapják meg a `kiadva:<verzió>` címkét (ettől „Javítva” állapotúak az appban), a `visszajelzés`
+címke pedig maradjon a visszajelzési issue-kon.
+
+## Következő kiadás
+
+**Új**
+- „Saját visszajelzéseim” a Fiók ablakban: a beküldött visszajelzések állapota (Beérkezett / Folyamatban / Javítva a
+  … verzióban / Lezárva), negyedóránként frissül a fejlesztői tárolóból. Adatkezelési tájékoztató 1.3.
+
+**Adatvédelem**
+- Felhasználó törlésekor a visszajelzései anonimizálódnak, így egy azonos nevű új fiók nem látja őket.
+
+**Üzemeltetés**
+- A Caddy portjai opcionálisan egy címre köthetők (`CADDY_BIND`), így egy újraindítás után nem ütközik a 443-as porton más szolgáltatással (pl. Tailscale).
+
+**Fejlesztés**
+- Böngészőtesztek (Playwright) az offline kliensre, `pytest -m browser`.
 
 ## 2026.11.26
 
