@@ -8,8 +8,9 @@
 - [ ] Hozz létre A rekordot: `ic.example.org` → a VPS nyilvános IPv4-címe. Példa: `ic` → `203.0.113.10`.
 - [ ] (Opcionális) Korlátozd a tanúsítványkiadást CAA rekorddal, például:
   `example.org. CAA 0 issue "letsencrypt.org"`.
-- [ ] A szerver tűzfalán és a felhőszolgáltató tűzfalán alapértelmezés szerint csak a 22/tcp (SSH),
-  80/tcp (HTTP) és 443/tcp (HTTPS) legyen nyitva. Az alkalmazás 8000-es portját ne tedd nyilvánossá.
+- [ ] A szerver tűzfalán és a felhőszolgáltató tűzfalán az internet felé csak a 80/tcp (HTTP) és a 443/tcp (HTTPS)
+  legyen nyitva. Az SSH-t (22/tcp) lehetőleg csak egy privát VPN-en (pl. Tailscale, WireGuard) át érd el; ha mégis
+  nyitva kell hagyni, csak kulcsos belépéssel. Az alkalmazás 8000-es portját ne tedd nyilvánossá.
 - [ ] A drón RTMP-portja (1935/tcp) alapból maradjon zárva; csak a funkció bekapcsolásakor nyisd ki.
 
 ## 2. Külön telepítési könyvtár
