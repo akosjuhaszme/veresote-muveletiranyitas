@@ -74,7 +74,18 @@ pytest
   instance, access controls, retention settings and privacy obligations.
 
 Please report security vulnerabilities privately using GitHub's **Report a vulnerability** feature,
-not in public issues.
+not in public issues. See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Third-party services and trademarks
+
+The application relies on external services; each requires your own account or key and acceptance of the
+provider's terms. This project is not affiliated with or endorsed by any of them.
+
+- **Zello Work** (Zello Inc.) for push-to-talk radio, locations and message history. "Zello" is a trademark of Zello Inc.
+- **what3words** (what3words Ltd.) for three-word addresses, with your own API key. "what3words" is a trademark of what3words Ltd.
+- **Lechner Knowledge Centre** (*Lechner Tudásközpont*) for Hungarian state orthophotos via WMS, CC BY 4.0 with attribution.
+- Base maps and imagery: OpenStreetMap contributors (ODbL), OpenTopoMap (CC BY-SA), Esri World Imagery and
+  Clarity (Esri terms), EOX Sentinel-2 cloudless (CC BY-NC-SA 4.0). Attribution is always shown on the map.
 
 ## License
 

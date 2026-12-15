@@ -30,7 +30,7 @@ A felület mobilon és tableten is használható.
 5. [Koordinátorok kezelése](#5-koordinátorok-kezelése)
 6. [Használat](#6-használat)
 7. [Adatvédelem (GDPR)](#7-adatvédelem-gdpr) · [Keresők és robotok](#7a-keresők-és-robotok)
-8. [Közreműködés és biztonsági hibák](#közreműködés-és-biztonsági-hibák)
+8. [Közreműködés és biztonsági hibák](#8-közreműködés-és-biztonsági-hibák) · [Külső szolgáltatások és védjegyek](#külső-szolgáltatások-és-védjegyek)
 9. [Fejlesztés, tesztek](#9-fejlesztés-tesztek)
 10. [Architektúra](#10-architektúra)
 
@@ -426,11 +426,25 @@ Ezt több réteg biztosítja:
 - **Üzemeltetés:** a konténer nem rootként fut; az app csak a Caddy mögött érhető el; a uvicorn csak a privát (Docker) hálózatból fogad proxy-fejlécet. A mock-compose csak `127.0.0.1`-en hallgat, és fix demó-jelszót (`admin` / `admin-jelszo`) használ, ezért **élesben ne használd**. Éles módban és nyilvános (`COOKIE_SECURE=true`) teszten ezzel a jelszóval az app nem is indul el.
 - **Figyelem:** az aktív bevetés addig gyűjt adatot, amíg le nem zárják. A bevetés végén mindig zárd le!
 
-## Közreműködés és biztonsági hibák
+## 8. Közreműködés és biztonsági hibák
 
-Hibajelentéseket és fejlesztési javaslatokat szívesen fogadunk GitHub-issue-ként. Biztonsági problémát
-kérjük, **ne nyilvános issue-ban** jelents: használd a GitHub **Report a vulnerability** funkcióját
-(privát sebezhetőség-bejelentését), hogy a részleteket csak az illetékesek lássák.
+Hibajelentéseket és fejlesztési javaslatokat szívesen fogadunk GitHub-issue-ként; a részleteket lásd:
+[CONTRIBUTING.md](CONTRIBUTING.md). Biztonsági problémát kérjük, **ne nyilvános issue-ban** jelents: használd
+a GitHub **Report a vulnerability** funkcióját (privát sebezhetőség-bejelentését), lásd [SECURITY.md](SECURITY.md).
+Issue-ba soha ne írj jelszót, API-kulcsot, valós bevetési adatot, helyadatot vagy keresők nevét.
+
+### Külső szolgáltatások és védjegyek
+
+Az alkalmazás az alábbi külső szolgáltatásokra épül; ezek használatához a saját fiókod, kulcsod és az adott
+szolgáltató feltételeinek elfogadása kell. A projekt egyikükkel sem áll hivatalos kapcsolatban, és nem élvezi
+egyikük támogatását sem.
+
+- **Zello Work** (Zello Inc.) – rádió, pozíciók, üzenet-előzmény; a „Zello” a Zello Inc. védjegye.
+- **what3words** (what3words Ltd.) – háromszavas helymegadás, saját API-kulccsal; a „what3words” a what3words Ltd. védjegye.
+- **Lechner Tudásközpont** – magyar állami ortofotó (WMS), CC BY 4.0, a forrás feltüntetésével.
+- Alaptérképek és légifotók: OpenStreetMap közreműködői (ODbL), OpenTopoMap (CC BY-SA), Esri World Imagery
+  és Clarity (Esri feltételei szerint), EOX Sentinel-2 cloudless (CC BY-NC-SA 4.0). A forrásmegjelölést a térkép
+  sarkában a felület mindig kiírja.
 
 ## 9. Fejlesztés, tesztek
 
