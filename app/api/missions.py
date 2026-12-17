@@ -497,6 +497,7 @@ class PoiIn(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
     found_by: str | None = Field(default=None, max_length=200)  # nyom: ki találta
     found_at: int | None = Field(default=None, ge=0)  # nyom: mikor (epoch mp)
+    client_op_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{8,64}$")
 
     @field_validator("kind")
     @classmethod
@@ -521,23 +522,40 @@ def _poi_dict(x: Poi) -> dict[str, Any]:
             "photos": [p.id for p in x.photos]}
 
 
-@router.post("/missions/{mission_id}/pois", status_code=201)
-def add_poi(mission_id: int, body: PoiIn, db: Session = Depends(get_db),
+@router.post("/missions/{mission_id}/pois")
+def add_poi(mission_id: int, body: PoiIn, response: Response, db: Session = Depends(get_db),
             user: AppUser = Depends(current_user)) -> dict[str, Any]:
     m = _get_mission(db, mission_id)
+
+    if body.client_op_id:
+        existing = db.scalar(select(Poi).where(Poi.mission_id == m.id, Poi.client_op_id == body.client_op_id))
+        if existing:
+            return _poi_dict(existing)
+
     label, _icon, _color, unique = POI_KINDS[body.kind]
     if unique and any(x.kind == body.kind for x in m.pois):
         raise HTTPException(409, f"Már van {label} ezen a bevetésen – helyezd át a meglévőt.")
-    x = Poi(mission_id=m.id, kind=body.kind, name=(body.name or "").strip() or label, lat=body.lat, lon=body.lon,
-            note=body.note, created_by=user.username, found_by=(body.found_by or "").strip() or None,
-            found_at=body.found_at)
-    db.add(x)
-    db.commit()
+
+    from sqlalchemy.exc import IntegrityError
+    try:
+        x = Poi(mission_id=m.id, kind=body.kind, name=(body.name or "").strip() or label, lat=body.lat, lon=body.lon,
+                note=body.note, created_by=user.username, found_by=(body.found_by or "").strip() or None,
+                found_at=body.found_at, client_op_id=body.client_op_id)
+        db.add(x)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.scalar(select(Poi).where(Poi.mission_id == m.id, Poi.client_op_id == body.client_op_id))
+        if existing:
+            return _poi_dict(existing)
+        raise
+
     track(db, "poi_add")
     found = f" – találta: {x.found_by}" if x.found_by else ""
     log_event(db, m.id, "poi_add", f"{label}: {x.name}{found}" + (f" ({x.note})" if x.note else ""),
               actor=user.username, lat=x.lat, lon=x.lon)
     log.info("Fix pont: bevetés #%d, %s – %s", m.id, label, user.username)
+    response.status_code = 201
     return _poi_dict(x)
 
 

@@ -55,9 +55,11 @@ function setOffline(off, dataDate) {
   document.body.classList.toggle("offline", off);
   updateOfflineBar();
   if (!off) {
-    toast("Kapcsolat helyreállt – frissítés…");
+    if ($("#toast").hidden || !$("#toast").classList.contains("err")) toast("Kapcsolat helyreállt – frissítés…");  // látható hibaüzenetet ne írjon felül
     S.tracksSince = null; S.tracks = {};
-    setTimeout(() => { try { tick && run(tick)(); } catch (e) { /* még nincs betöltve */ } }, 50);
+    // félbemaradt boot alatt nem: az újrapróbált boot maga indítja a lekérdezést, ha végzett
+    if (S.booted) setTimeout(() => { try { tick && run(tick)(); } catch (e) { /* még nincs betöltve */ } }, 50);
+    if (S.me?.offline_device) flushOutbox();
   }
 }
 function updateOfflineBar() {
@@ -66,10 +68,16 @@ function updateOfflineBar() {
   bar.hidden = !conn.offline;
   if (!conn.offline) return;
   const t = conn.lastData ? new Date(conn.lastData) : null;
+  // kijelölt gépen az új naplóbejegyzés és fix pont sorba áll (írási sor), máshol nem menthető
+  const saving = S.me?.offline_device
+    ? `Új naplóbejegyzés és pont a gépen sorba áll (${myOutbox().length} függőben).`
+    : "Módosítás most nem menthető.";
   bar.textContent = "⚠ Nincs kapcsolat a szerverrel – az utolsó ismert állapot látszik"
     + (t && !isNaN(t) ? ` (${t.toLocaleTimeString("hu-HU", {hour: "2-digit", minute: "2-digit"})})` : "")
-    + ". Módosítás most nem menthető. Újrapróbálás folyamatosan…";
+    + `. ${saving} Újrapróbálás folyamatosan…`;
 }
+// átmeneti hiba (nincs kapcsolat / 5xx): érdemes újrapróbálni; a többi (pl. 400, 413) végleges elutasítás
+const retryable = (err) => !!err.offline || err.status >= 500;
 const OFFLINE_MSG = "Nincs kapcsolat a szerverrel – a módosítás nem mentődött. Próbáld újra, ha visszajött a kapcsolat.";
 
 async function api(path, opts = {}) {
@@ -105,6 +113,73 @@ async function api(path, opts = {}) {
   }
   return data;
 }
+
+// ---- írási sor (magas rendelkezésre állás, 1b): kijelölt offline-gépen a kiesés alatt rögzített naplóbejegyzés
+// és fix pont a localStorage-ban sorba áll, és visszatéréskor felmegy; a szerver a client_op_id alapján nem duplikál
+const OUTBOX_KEY = "zsar-outbox-v1";
+const OUTBOX_MAX = 200;
+const OUTBOX_TTL_MS = 12 * 3600 * 1000;  // a helyi másolat élettartama, a szerver is ennyit fogad el client_ts-ként
+const getOutbox = () => { try { const q = JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); return Array.isArray(q) ? q : []; } catch { return []; } };
+const saveOutbox = (q) => { if (q.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(q)); else localStorage.removeItem(OUTBOX_KEY); };
+const myOutbox = () => getOutbox().filter((x) => x.username === S.me?.username);
+
+// Küldés; kiesés esetén kijelölt gépen sorba állítja és null-t ad vissza (nem hiba), máshol a hibát továbbdobja.
+async function sendOrQueue(path, body, label) {
+  const payload = {...body, client_op_id: crypto.randomUUID()};
+  if (path.endsWith("/log/note")) payload.client_ts = Math.floor(Date.now() / 1000);
+  try {
+    return await api(path, {method: "POST", body: payload});
+  } catch (e) {
+    if (!e.offline || !S.me?.offline_device) throw e;
+    const q = getOutbox();
+    if (q.length >= OUTBOX_MAX) {
+      const err = new Error("A küldésre váró sor megtelt – a módosítás nem mentődött.");
+      err.isApi = true;
+      throw err;
+    }
+    q.push({op: payload.client_op_id, path, body: payload, label, created: Date.now(), username: S.me.username});
+    saveOutbox(q);
+    toast(`Elmentve a gépen – a kapcsolat visszatérésekor elküldöm (${myOutbox().length} függőben).`);
+    updateOfflineBar();
+    return null;
+  }
+}
+
+let flushing = false;
+async function flushOutbox() {
+  if (flushing || !S.me?.offline_device) return;
+  flushing = true;
+  try {
+    const now = Date.now();
+    let q = getOutbox();
+    // más felhasználó elemei nem mehetnek fel ennek a nevében: eldobjuk
+    const expired = q.filter((x) => x.username === S.me.username && !(now - x.created <= OUTBOX_TTL_MS)).length;
+    q = q.filter((x) => x.username === S.me.username && now - x.created <= OUTBOX_TTL_MS);
+    saveOutbox(q);
+    if (expired) toast(`${expired} függőben lévő módosítás 12 óránál régebbi volt, nem küldtem el.`, true);
+    let sent = 0;
+    const failed = [];
+    for (const item of [...q]) {
+      try {
+        await api(item.path, {method: "POST", body: item.body});
+        sent++;
+      } catch (e) {
+        // újra kiesés / 5xx / lejárt munkamenet: a maradék a sorban marad
+        if (e.offline || retryable(e) || !e.status || e.status === 401 || e.status === 403) break;
+        failed.push(`${item.label}: ${e.message}`);  // végleges elutasítás (pl. lezárt bevetés): kivesszük
+      }
+      // frissen olvasva: a küldés közben sorba állt új elem ne vesszen el
+      saveOutbox(getOutbox().filter((x) => x.op !== item.op));
+    }
+    if (failed.length) toast(`Nem sikerült elküldeni: ${failed.join("; ")}`, true);
+    else if (sent) toast(`${sent} függőben lévő módosítás elküldve.`);
+    updateOfflineBar();
+    if (sent && S.mission) {
+      try { await renderLog(); await reloadMissionMeta(); } catch (e) { /* kiesés alatt a sáv jelzi */ }
+    }
+  } finally { flushing = false; }
+}
+
 // A böngészőben keletkező hibák a szerver naplójába kerülnek (munkamenetenként legfeljebb 20).
 let clientErrCount = 0;
 function reportClientError(message, source, line, stack) {
@@ -122,6 +197,10 @@ const run = (fn) => async (...a) => {
   try { await fn(...a); } catch (e) {
     console.error(e);
     // kiesés alatt a háttérfrissítések hibáit a sáv jelzi, nem kell minden 10 mp-ben hibaüzenet
+    if (e.offline && fn === boot) {
+      setTimeout(() => run(boot)(), 10_000);
+      return;
+    }
     if (e.offline && e.message !== OFFLINE_MSG) return;
     toast(e.message, true);
     // a szerver által adott, várt hibaüzenetek (pl. "Már van aktív bevetés") nem programhibák
@@ -135,12 +214,13 @@ async function clearOfflineData() {
     const reg = await navigator.serviceWorker?.getRegistration();
     reg?.active?.postMessage({type: "clear-data"});
     if (window.caches) await caches.delete("zsar-api-v2");
+    localStorage.removeItem(OUTBOX_KEY);
   } catch (e) { /* nem baj */ }
 }
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("Service worker nem indult:", e));
 }
-window.addEventListener("online", () => { if (conn.offline) run(tick)(); });
+window.addEventListener("online", () => { if (conn.offline) run(tick)(); if (S.me?.offline_device) flushOutbox(); });
 
 // ---------------------------------------------------------------- állapot
 const S = {
@@ -447,10 +527,11 @@ async function boot() {
   S.isAdmin = !!me.is_admin;
   S.me = me;
   if (me.must_change_password) { await openAccount(true); return; }  // ideiglenes jelszó: előbb csere
+  if (!conn.offline) await openWhatsNew(false, true);
   $("#whoami").textContent = `Belépve: ${me.username}${me.is_admin ? " (admin)" : ""}${me.offline_device ? " · kijelölt offline-gép" : ""}`;
   document.querySelectorAll(".admin-only").forEach((e) => { e.hidden = !S.isAdmin; });
   await loadStatus();
-  map.setView(S.status.config.map_center, 14);
+  if (!boot.viewSet) { map.setView(S.status.config.map_center, 14); boot.viewSet = true; }  // újrapróbáláskor ne ugorjon a térkép
   await initW3W();
   await refreshDrone();
   const actives = await fetchActives();
@@ -464,6 +545,8 @@ async function boot() {
   pollIntervalIds.push(setInterval(run(tick), 10_000));
   pollIntervalIds.push(setInterval(run(refreshCoverageIfLive), 60_000));
   setInterval(() => { if (S.play.live) updateTooltips(); }, 5_000);
+  S.booted = true;
+  if (S.me?.offline_device) flushOutbox();
 }
 
 async function tick() {
@@ -1189,7 +1272,8 @@ map.on("contextmenu", (e) => w3wPopupAt(e.latlng.lat, e.latlng.lng));
 
 async function initW3W() {
   try { S.w3w = await api("/api/w3w/status"); } catch (e) { S.w3w = {enabled: false}; }
-  if (!S.w3w.enabled) return;
+  if (!S.w3w.enabled || initW3W.done) return;  // a boot 502 után újrafuthat: a vezérlő és a kezelő csak egyszer kerüljön fel
+  initW3W.done = true;
   layerControl.addOverlay(L_.w3wGrid, "what3words rács (3 m)");
   W3WControl.addTo(map);
   map.on("moveend overlayadd", refreshW3WGrid);
@@ -1421,7 +1505,7 @@ $("#btnPlacePoi").addEventListener("click", () => {
     } else {
       const name = prompt("Név:", k.label);
       if (name == null) return;
-      await api(`/api/missions/${S.mission.id}/pois`, {method: "POST", body: {kind, name, lat, lon: lng}});
+      if (!await sendOrQueue(`/api/missions/${S.mission.id}/pois`, {kind, name, lat, lon: lng}, name)) return;  // sorba állt
     }
     await reloadMissionMeta();
     toast(`${k.label} ${existing ? "áthelyezve" : "lerakva"}`);
@@ -1480,16 +1564,32 @@ $("#formClue").addEventListener("submit", run(async (e) => {
   const poi = clue.poi
     ? await api(`/api/pois/${clue.poi.id}`, {method: "PATCH", body})
     : await api(`/api/missions/${S.mission.id}/pois`, {method: "POST", body: {kind: "clue", ...body, lat: clue.pos.lat, lon: clue.pos.lon}});
-  const id = clue.poi?.id ?? poi.id;
+  clue.poi = {...poi, photos: poi.photos || clue.poi?.photos || []};
+  const id = clue.poi.id;
   let failed = 0;
-  for (const file of clue.files) {
+  const rejected = [];
+  for (const file of [...clue.files]) {
     const fd = new FormData();
     fd.append("file", file, file.name || "foto.jpg");
-    try { await api(`/api/pois/${id}/photos`, {method: "POST", body: fd}); } catch (err) { failed++; }
+    try {
+      const photo = await api(`/api/pois/${id}/photos`, {method: "POST", body: fd});
+      clue.files.splice(clue.files.indexOf(file), 1);
+      clue.poi.photos.push(photo.id);
+    } catch (err) {
+      if (retryable(err)) failed++;
+      else { clue.files.splice(clue.files.indexOf(file), 1); rejected.push(err.message); }
+    }
+  }
+  if (failed) {  // a sikertelen fotók a párbeszédablakban maradnak; a Mentés csak ezeket küldi újra
+    renderClueThumbs();
+    toast(`Nyom mentve, de ${failed} fotó feltöltése nem sikerült – a Mentés újrapróbálja.`, true);
+    try { await reloadMissionMeta(); } catch (err) { /* kiesés alatt a sáv jelzi */ }
+    return;
   }
   $("#dlgClue").close();
+  toast(rejected.length ? `Nyom mentve, de ${rejected.length} fotót a szerver elutasított: ${rejected.join("; ")}` : "Nyom mentve.",
+    rejected.length > 0);
   await reloadMissionMeta();
-  toast(failed ? `Nyom mentve, de ${failed} fotó feltöltése nem sikerült.` : "Nyom mentve.", !!failed);
 }));
 
 // ---------------------------------------------------------------- irányítás
@@ -1638,6 +1738,11 @@ $("#bufferInput").addEventListener("change", () => usage("coverage_recalc"));
 const CAT_ICON = {hiba: "🐞", hianyzik: "🧩", otlet: "💡", egyeb: "💬"};
 // visszajelzés-képek (#4): fájlválasztó vagy vágólapról beillesztés
 const fbImages = [];
+let fbId = null, fbSent = 0;  // 502 után: a már elküldött visszajelzés azonosítója és feltöltött képeinek száma
+function lockFbFields(lock) {  // elküldés után a szöveg már nem módosítható, csak a képek küldhetők újra
+  const f = $("#formFeedback");
+  f.text.readOnly = lock; f.category.disabled = lock; f.with_mission.disabled = lock;
+}
 const FB_MAX_IMAGES = 3, FB_MAX_BYTES = 5 * 1024 * 1024;
 function addFbImages(files) {
   for (const file of files) {
@@ -1677,8 +1782,10 @@ $("#dlgFeedback").addEventListener("paste", (e) => {
 });
 async function openFeedback() {
   const f = $("#formFeedback");
-  f.reset();
-  fbImages.length = 0; renderFbThumbs();
+  if (!fbId) {
+    f.reset();
+    fbImages.length = 0; renderFbThumbs();
+  }
   $("#fbMissionWrap").hidden = !S.mission;
   if (S.mission) $("#fbMissionLabel").textContent = `Ehhez a bevetéshez: ${S.mission.name}`;
   $("#dlgFeedback").showModal();
@@ -1709,11 +1816,44 @@ async function renderUsage() {
 $("#btnFeedback").addEventListener("click", run(openFeedback));
 
 // ---------------------------------------------------------------- fiók: jelszócsere, felhasználókezelés
+function formatWhatsNewText(text) {
+  const fragment = document.createDocumentFragment();
+  const tokens = /\*\*(.+?)\*\*|`([^`]+)`/g;
+  let start = 0;
+  for (const match of text.matchAll(tokens)) {
+    if (match.index > start) fragment.append(el("span", {}, text.slice(start, match.index)));
+    fragment.append(match[1] ? el("strong", {}, match[1]) : el("code", {}, match[2]));
+    start = match.index + match[0].length;
+  }
+  if (start < text.length) fragment.append(el("span", {}, text.slice(start)));
+  return fragment;
+}
+async function openWhatsNew(all = false, onlyIfShown = false) {
+  try {
+    const data = await api(`/api/auth/whats-new${all ? "?all=1" : ""}`);
+    if (onlyIfShown && !data.show) return;
+    $("#whatsNewVersion").textContent = `Verzió: ${data.version}`;
+    const content = $("#whatsNewContent");
+    content.replaceChildren(...(data.sections.length ? data.sections.map((section) =>
+      el("section", {class: "whats-new-release"},
+        el("h4", {}, section.version),
+        ...section.groups.map((group) => el("div", {class: "whats-new-group"},
+          el("h5", {}, group.title),
+          el("ul", {}, ...group.items.map((item) => el("li", {}, formatWhatsNewText(item))))))))
+      : [el("p", {class: "small muted"}, "Nincs elérhető változás.")]));
+    const dialog = $("#dlgWhatsNew");
+    dialog.dataset.version = data.version;
+    if (!dialog.open) dialog.showModal();
+  } catch {
+    // A változásnapló nem akadályozhatja a főoldal vagy a fiók használatát.
+  }
+}
 async function openAccount(force = false) {
   const d = $("#dlgAccount");
   $("#accName").textContent = S.me?.username || "";
   $("#accForce").hidden = !force;
   $("#btnAccClose").hidden = force;
+  $("#btnAccWhatsNew").hidden = force;
   d.dataset.force = force ? "1" : "";
   $("#formPassword").reset();
   $("#accTemp").hidden = true;
@@ -1733,6 +1873,12 @@ async function openAccount(force = false) {
 $("#dlgAccount").addEventListener("cancel", (e) => { if (e.target.dataset.force) e.preventDefault(); });
 $("#btnAccount").addEventListener("click", run(() => openAccount(false)));
 $("#btnAccClose").addEventListener("click", () => $("#dlgAccount").close());
+$("#btnAccWhatsNew").addEventListener("click", () => openWhatsNew(true));
+$("#btnWhatsNewClose").addEventListener("click", () => $("#dlgWhatsNew").close());
+$("#dlgWhatsNew").addEventListener("close", () => {
+  api("/api/auth/whats-new/seen", {method: "POST", body: {version: $("#dlgWhatsNew").dataset.version || null}})
+    .catch(() => {});
+});
 $("#formPassword").addEventListener("submit", run(async (e) => {
   e.preventDefault();
   const f = e.target;
@@ -1830,25 +1976,44 @@ $("#formNewUser").addEventListener("submit", run(async (e) => {
   showTempPassword(r.user.username, r.temp_password);
 }));
 $("#btnFbClose").addEventListener("click", () => $("#dlgFeedback").close());
+// bezárás után a félbemaradt (már elküldött) visszajelzés lezárul: a következő megnyitás újat kezd
+$("#dlgFeedback").addEventListener("close", () => { fbId = null; fbSent = 0; lockFbFields(false); });
 $("#formFeedback").addEventListener("submit", run(async (e) => {
   e.preventDefault();
   const f = e.target;
-  const tab = document.querySelector(".tabs button.active")?.textContent.trim() || "";
-  const device = window.innerWidth < 900 ? "mobil" : "asztali";
-  const fb = await api("/api/feedback", {method: "POST", body: {
-    category: f.category.value, text: f.text.value.trim(),
-    mission_id: S.mission && f.with_mission.checked ? S.mission.id : null,
-    context: `${device} · ${tab} fül${S.play.live ? "" : " · visszajátszás"}`}});
+  if (!fbId) {
+    const tab = document.querySelector(".tabs button.active")?.textContent.trim() || "";
+    const device = window.innerWidth < 900 ? "mobil" : "asztali";
+    const fb = await api("/api/feedback", {method: "POST", body: {
+      category: f.category.value, text: f.text.value.trim(),
+      mission_id: S.mission && f.with_mission.checked ? S.mission.id : null,
+      context: `${device} · ${tab} fül${S.play.live ? "" : " · visszajátszás"}`}});
+    fbId = fb.id; fbSent = 0;
+  }
   let failed = 0;
-  for (const file of fbImages) {
+  const rejected = [];
+  for (const file of [...fbImages]) {
     const fd = new FormData();
     fd.append("file", file, file.name || "kep.png");
-    try { await api(`/api/feedback/${fb.id}/images`, {method: "POST", body: fd}); } catch (err) { failed++; }
+    try {
+      await api(`/api/feedback/${fbId}/images`, {method: "POST", body: fd});
+      fbImages.splice(fbImages.indexOf(file), 1); fbSent++;
+    } catch (err) {
+      if (retryable(err)) failed++;
+      else { fbImages.splice(fbImages.indexOf(file), 1); rejected.push(err.message); }
+    }
   }
-  const n = fbImages.length;
+  if (failed) {
+    renderFbThumbs(); lockFbFields(true);
+    toast(`Visszajelzés elküldve, de ${failed} kép feltöltése nem sikerült – a Küldés újrapróbálja a képeket.`, true);
+    return;
+  }
+  const n = fbSent;
+  fbId = null; fbSent = 0; lockFbFields(false);
   fbImages.length = 0; renderFbThumbs();
   f.text.value = "";
-  toast(failed ? `Visszajelzés elküldve, de ${failed} kép feltöltése nem sikerült.` : `Köszönjük a visszajelzést!${n ? ` (${n} kép)` : ""}`, !!failed);
+  toast(rejected.length ? `Visszajelzés elküldve, de ${rejected.length} képet a szerver elutasított: ${rejected.join("; ")}`
+    : `Köszönjük a visszajelzést!${n ? ` (${n} kép)` : ""}`, rejected.length > 0);
   if (S.isAdmin) await renderFeedbackList();
 }));
 
@@ -1922,9 +2087,9 @@ $("#btnLogSync").addEventListener("click", run(async () => {
 }));
 $("#formNote").addEventListener("submit", run(async (e) => {
   e.preventDefault();
-  await api(`/api/missions/${S.mission.id}/log/note`, {method: "POST", body: {text: e.target.text.value.trim()}});
+  const saved = await sendOrQueue(`/api/missions/${S.mission.id}/log/note`, {text: e.target.text.value.trim()}, "Naplóbejegyzés");
   e.target.reset();
-  await renderLog();
+  if (saved) await renderLog();
 }));
 
 // ---------------------------------------------------------------- drón élőkép

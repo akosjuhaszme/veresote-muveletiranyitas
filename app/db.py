@@ -54,8 +54,9 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
     "mission": {"dispatch_channel": "VARCHAR(200)"},
     "radio_message": {"audio_attempts": "INTEGER NOT NULL DEFAULT 0", "audio_error": "VARCHAR(300)"},
     "app_user": {"must_change_password": "BOOLEAN NOT NULL DEFAULT 0", "disabled": "BOOLEAN NOT NULL DEFAULT 0",
-                 "last_login_at": "INTEGER"},
-    "poi": {"found_by": "VARCHAR(200)", "found_at": "INTEGER"},
+                 "last_login_at": "INTEGER", "last_seen_version": "VARCHAR(40)"},
+    "poi": {"found_by": "VARCHAR(200)", "found_at": "INTEGER", "client_op_id": "VARCHAR(64)"},
+    "mission_event": {"client_op_id": "VARCHAR(64)"},
     "feedback": {"app_version": "VARCHAR(40)", "issue_number": "INTEGER", "status": "VARCHAR(16)",
                  "fixed_version": "VARCHAR(40)"},
 }
@@ -71,6 +72,10 @@ def _migrate(engine: Engine) -> None:
             for name, ddl in cols.items():
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+        # Idempotens rögzítést segítő részleges egyedi indexek
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_event_client_op ON mission_event(mission_id, client_op_id) WHERE client_op_id IS NOT NULL"))
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_poi_client_op ON poi(mission_id, client_op_id) WHERE client_op_id IS NOT NULL"))
 
 
 def session_factory() -> sessionmaker[Session]:

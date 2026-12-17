@@ -1,0 +1,3 @@
+-r requirements-dev.txt
+# Böngészőtesztekhez, `pytest -m browser`
+pytest-playwright==0.10.0

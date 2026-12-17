@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,7 +14,10 @@ from app.auth import (check_password_strength, current_user, hash_password, pass
                       user_throttle, verify_password)
 from app.db import get_db
 from app.api.devices import trusted_device
+from app.config import Settings, app_settings
 from app.models import AppUser
+from app.services.changelog import changelog_sections, parse_version, whats_new as select_whats_new
+from app.version import APP_VERSION
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -77,6 +80,42 @@ def _me(user: AppUser) -> dict:
 def me(request: Request, db: Session = Depends(get_db), user: AppUser = Depends(current_user)) -> dict:
     device = trusted_device(request, db)
     return {**_me(user), "offline_device": device.name if device is not None else None}
+
+
+@router.get("/whats-new")
+def whats_new(
+    include_all: bool = Query(default=False, alias="all"),
+    settings: Settings = Depends(app_settings),
+    user: AppUser = Depends(current_user),
+) -> dict:
+    """A felhasználó által még nem látott kiadások changelog-szakaszai; ?all=1: a legutóbbiak, ha már látta is."""
+    sections = changelog_sections(settings.changelog_path)
+    unseen = select_whats_new(user.last_seen_version, APP_VERSION, sections)
+    if include_all:
+        # a legutóbbi (legfeljebb 5) kiadás, ami nem újabb a futó verziónál
+        selected = select_whats_new("0000.00.00", APP_VERSION, sections)
+    else:
+        selected = unseen
+    show = not user.must_change_password and bool(unseen)
+    return {"version": APP_VERSION, "show": show, "sections": selected}
+
+
+class SeenIn(BaseModel):
+    version: str | None = Field(default=None, max_length=40)
+
+
+@router.post("/whats-new/seen")
+def whats_new_seen(body: SeenIn | None = None, db: Session = Depends(get_db),
+                   user: AppUser = Depends(current_user)) -> dict:
+    """A megjelenített verzió „látott” lesz. Visszafelé nem léptetünk (visszaállítás után se jöjjön újra)."""
+    current = parse_version(APP_VERSION)
+    shown = parse_version(body.version) if body and body.version else None
+    target = body.version if shown is not None and current is not None and shown <= current else APP_VERSION
+    stored = parse_version(user.last_seen_version) if user.last_seen_version else None
+    if parse_version(target) is not None and (stored is None or parse_version(target) > stored):
+        user.last_seen_version = target
+        db.commit()
+    return {"ok": True}
 
 
 class PasswordChangeIn(BaseModel):

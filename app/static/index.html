@@ -216,14 +216,17 @@
       <p id="accForce" class="error" hidden>Ideiglenes jelszóval léptél be – a folytatáshoz adj meg egy saját jelszót.</p>
       <h4>Jelszó módosítása</h4>
       <label>Jelenlegi (vagy ideiglenes) jelszó <input name="current" type="password" autocomplete="current-password" required></label>
-      <label>Új jelszó <input name="new1" type="password" autocomplete="new-password" minlength="10" required></label>
-      <label>Új jelszó még egyszer <input name="new2" type="password" autocomplete="new-password" minlength="10" required></label>
-      <p class="small muted">Legalább 10 karakter, ne tartalmazza a felhasználónevet. Csere után a többi eszközön ki kell lépni.</p>
+      <label>Új jelszó <input name="new1" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Új jelszó még egyszer <input name="new2" type="password" autocomplete="new-password" minlength="12" required></label>
+      <p class="small muted">Legalább 12 karakter (legfeljebb kb. 72; az ékezetes betű 2-nek számít), ne tartalmazza a felhasználónevet, és ne legyen ismert példajelszó. Csere után a többi eszközön ki kell lépni.</p>
       <div class="row between">
         <button class="btn" type="button" id="btnAccClose">Bezárás</button>
         <button class="btn primary" type="submit">Jelszó mentése</button>
       </div>
     </form>
+    <section>
+      <button class="btn small" type="button" id="btnAccWhatsNew">Mi változott?</button>
+    </section>
     <section>
       <h4>Saját visszajelzéseim</h4>
       <p class="small muted">Az állapot negyedóránként frissül. „Javítva” = a javítás már kint van az éles rendszerben.</p>
@@ -243,6 +246,15 @@
       <button class="btn small primary" type="button" id="btnTrustDevice">Ez a gép legyen kijelölt irányítógép</button>
       <div id="accDeviceList" class="list"></div>
     </section>
+  </dialog>
+
+  <dialog id="dlgWhatsNew" class="dlg">
+    <h3>🆕 Mi változott?</h3>
+    <p id="whatsNewVersion" class="small muted"></p>
+    <div id="whatsNewContent" class="whats-new-content"></div>
+    <div class="row between">
+      <button class="btn primary" type="button" id="btnWhatsNewClose">Rendben</button>
+    </div>
   </dialog>
 
   <dialog id="dlgZello" class="dlg">

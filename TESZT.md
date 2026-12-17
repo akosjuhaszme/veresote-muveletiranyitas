@@ -115,6 +115,8 @@ docker compose -f docker-compose.test.yml down -v     # leállít és MINDEN tes
    ```
 4. Fiók: `python -m app.cli add-user kovacs.janos --generate`
 
+A böngészőtesztek 502-es hibát injektáló proxyn keresztül is ellenőrzik az újrapróbálást (`pytest -m browser`).
+
 ## Ha hosszabb pilot kell
 
 A Quick Tunnel címe minden indításkor változik, és csak addig él, amíg a laptop fut. Több hetes pilothoz egy
