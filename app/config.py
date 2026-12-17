@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import secrets
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Request
@@ -87,6 +88,8 @@ class Settings(BaseSettings):
     admin_password: SecretStr = Field(default=SecretStr(""), alias="ADMIN_PASSWORD")
     session_max_age_hours: int = Field(default=12, alias="SESSION_MAX_AGE_HOURS")
     cookie_secure: bool = Field(default=True, alias="COOKIE_SECURE")
+    changelog_path: str = Field(default=str(Path(__file__).resolve().parent.parent / "CHANGELOG.md"),
+                                alias="CHANGELOG_PATH")
     # Csak Cloudflare Tunnel mögött! A kliens IP-t a CF-Connecting-IP fejlécből veszi (belépési korláthoz).
     trust_cf_connecting_ip: bool = Field(default=False, alias="TRUST_CF_CONNECTING_IP")
 

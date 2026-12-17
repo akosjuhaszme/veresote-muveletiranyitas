@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -10,6 +12,12 @@ from app.zello.mock import MockZelloClient
 from tests.conftest import make_settings
 
 H = {"X-Requested-With": "zello-sar"}
+
+
+def test_app_version_format() -> None:
+    assert re.match(r"^\d{4}\.\d{2}\.\d{2}(\.\d+)?$", APP_VERSION), (
+        f"APP_VERSION '{APP_VERSION}' formátuma érvénytelen. Elvárt: ÉÉÉÉ.HH.NN(.szám)?"
+    )
 
 
 def test_commit_from_env(monkeypatch) -> None:

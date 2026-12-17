@@ -242,6 +242,11 @@ input[type=checkbox] { min-height: 0; width: 20px; height: 20px; }
 .dlg::backdrop { background: rgba(0,0,0,.45); }
 .dlg h3 { margin: 0 0 4px; }
 .dlg .checklist { max-height: 38vh; }
+.whats-new-content { max-height: 60vh; overflow-y: auto; }
+.whats-new-group h5 { margin: 10px 0 4px; }
+.whats-new-group ul { margin: 0; padding-left: 22px; }
+.whats-new-group li { margin: 4px 0; }
+.whats-new-release + .whats-new-release { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }
 .team-row { background: var(--bg); }
 label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .asg { font-size: .82rem; padding: 4px 8px; border-radius: 6px; background: #fff3e0; color: #6d3a00; }

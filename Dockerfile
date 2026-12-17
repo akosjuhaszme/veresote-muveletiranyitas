@@ -12,6 +12,7 @@ ARG WITH_WHISPER=false
 RUN if [ "$WITH_WHISPER" = "true" ]; then pip install -r requirements-whisper.txt; fi
 
 COPY app ./app
+COPY CHANGELOG.md ./
 # a futó verzió pontos commitja (a felületen és a /healthz-ben látszik): GIT_COMMIT=$(git rev-parse --short HEAD)
 ARG GIT_COMMIT=""
 ENV APP_COMMIT=$GIT_COMMIT

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import time
 from pathlib import Path
 from typing import Any
 
@@ -105,17 +106,47 @@ async def sync(mission_id: int, request: Request, db: Session = Depends(get_db))
 
 class NoteIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    client_op_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{8,64}$")
+    client_ts: int | None = Field(default=None, ge=0)
 
 
-@router.post("/missions/{mission_id}/log/note", status_code=201)
-def add_note(mission_id: int, body: NoteIn, db: Session = Depends(get_db),
+@router.post("/missions/{mission_id}/log/note")
+def add_note(mission_id: int, body: NoteIn, response: Response, db: Session = Depends(get_db),
              user: AppUser = Depends(current_user)) -> dict[str, Any]:
     m = _mission(db, mission_id)
-    ev = log_event(db, m.id, "note", body.text.strip(), actor=user.username)
-    from app.services.usage import track
 
-    track(db, "log_note")
-    return {"id": ev.id, "ts": ev.ts}
+    if body.client_op_id:
+        existing = db.scalar(select(MissionEvent).where(
+            MissionEvent.mission_id == m.id,
+            MissionEvent.client_op_id == body.client_op_id
+        ))
+        if existing:
+            return {"id": existing.id, "ts": existing.ts, "duplicate": True}
+
+    now = int(time.time())
+    ts = now
+    if body.client_ts is not None:
+        # 12 óra visszamenőleg, 60 mp előre engedélyezett
+        if now - 12 * 3600 <= body.client_ts <= now + 60:
+            ts = body.client_ts
+
+    from sqlalchemy.exc import IntegrityError
+    try:
+        ev = log_event(db, m.id, "note", body.text.strip(), actor=user.username,
+                       ts=ts, client_op_id=body.client_op_id)
+        from app.services.usage import track
+        track(db, "log_note")
+        response.status_code = 201
+        return {"id": ev.id, "ts": ev.ts, "duplicate": False}
+    except IntegrityError:
+        db.rollback()
+        existing = db.scalar(select(MissionEvent).where(
+            MissionEvent.mission_id == m.id,
+            MissionEvent.client_op_id == body.client_op_id
+        ))
+        if existing:
+            return {"id": existing.id, "ts": existing.ts, "duplicate": True}
+        raise
 
 
 @router.get("/radio/{rid}/audio")

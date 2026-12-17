@@ -171,7 +171,8 @@ Minden koordinátornak saját felhasználóneve és jelszava van (bcrypt-hash az
 **A felületen (fejléc 👤 Fiók):**
 
 - **Jelszócsere** – bárki a sajátját; a jelenlegi jelszó kell hozzá. Csere után a többi eszközön
-  kilép. Új jelszó: legalább 10 karakter, nem tartalmazhatja a felhasználónevet.
+  kilép. Új jelszó: legalább 12 karakter (legfeljebb kb. 72; az ékezetes betű 2-nek számít),
+  nem tartalmazhatja a felhasználónevet, és nem lehet ismert példajelszó.
 - **Felhasználók (csak admin)** – új irányító létrehozása, adminjog, letiltás, törlés.
   Új fióknál és **elfelejtett jelszónál** az admin *ideiglenes jelszót* ad (csak egyszer látszik,
   diktálható: `abcd-efgh-jkmn`). Ezzel belépve a program először jelszócserét kér, addig semmi más
@@ -465,7 +466,8 @@ A tesztek lefedik:
 
 ### Böngészőtesztek
 
-Egyszer telepítsd a Chromiumot: `python -m playwright install chromium`, majd futtasd a teszteket: `pytest -m browser`.
+A böngészőtesztekhez telepítsd a függőségeket: `pip install -r requirements-browser.txt`, majd a Chromiumot:
+`python -m playwright install chromium`. Ezután futtasd a teszteket: `pytest -m browser`.
 A böngészőtesztek ellenőrzik, hogy a service worker kezeli az oldalt és gyorsítótárazza a vázat, a nem kijelölt eszközön
 nem marad bevetési adat, kijelölt eszközön offline is látszik az utolsó állapot narancssárga sávval, kijelentkezéskor
 törlődik a helyi másolat és megmarad az írási tilalom, hálózati kieséskor megjelenik a sáv, visszatéréskor eltűnik.

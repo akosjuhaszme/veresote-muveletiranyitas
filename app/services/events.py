@@ -30,9 +30,9 @@ EVENT_KINDS: dict[str, tuple[str, str]] = {
 
 def log_event(db: Session, mission_id: int, kind: str, text: str, *, actor: str | None = None,
               participant_id: int | None = None, lat: float | None = None, lon: float | None = None,
-              ts: int | None = None, commit: bool = True) -> MissionEvent:
+              ts: int | None = None, client_op_id: str | None = None, commit: bool = True) -> MissionEvent:
     ev = MissionEvent(mission_id=mission_id, kind=kind, text=text[:2000], actor=actor, participant_id=participant_id,
-                      lat=lat, lon=lon, ts=ts if ts is not None else now_ts())
+                      lat=lat, lon=lon, ts=ts if ts is not None else now_ts(), client_op_id=client_op_id)
     db.add(ev)
     if commit:
         db.commit()

@@ -10,7 +10,22 @@ commitot, és hozz létre hozzá Release-t.
 A kiadott issue-k kapják meg a `kiadva:<verzió>` címkét (ettől „Javítva” állapotúak az appban), a `visszajelzés`
 címke pedig maradjon a visszajelzési issue-kon.
 
-## Következő kiadás
+## 2026.12.15
+
+**Új**
+- „Mi változott?” ablak: belépés után egyszer megjelenik egy új verzió változásaival; a Fiók ablakból bármikor újra megnyitható. (#48)
+- Kijelölt offline-gépen a kiesés alatt rögzített naplóbejegyzés és fix pont sorba áll, és a kapcsolat visszatérésekor automatikusan felmegy (duplikátum nélkül). (#57)
+
+**Javítás**
+- A jelszócsere súgója a valós szabályt írja (legalább 12, legfeljebb kb. 72 karakter). (#46)
+
+**Fejlesztés**
+- A böngészőteszt-függőség külön fájlban (`requirements-browser.txt`), így a fejlesztői telepítés a szerveren nem törik el. (#46)
+- Böngészőteszt 502-es hibákra proxyn át; nyom-fotók és visszajelzés-képek nem vesznek el 502 esetén; pytest-playwright 0.10.0. (#49)
+- A tesztek (szintaxis + pytest) minden PR-en automatikusan lefutnak (GitHub Actions); a véletlenül bekerült `leaflet-0.0.3` csomagfájl törölve. (#53)
+- Naplóbejegyzés és fix pont idempotens rögzítése (`client_op_id`, `client_ts`), az offline írási sor előkészítése. (#55)
+
+## 2026.12.01
 
 **Új**
 - „Saját visszajelzéseim” a Fiók ablakban: a beküldött visszajelzések állapota (Beérkezett / Folyamatban / Javítva a

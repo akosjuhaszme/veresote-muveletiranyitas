@@ -28,6 +28,7 @@ class AppUser(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     disabled: Mapped[bool] = mapped_column(Boolean, default=False)
     last_login_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_seen_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class TrustedDevice(Base):
@@ -149,6 +150,7 @@ class Poi(Base):
     lat: Mapped[float] = mapped_column(Float)
     lon: Mapped[float] = mapped_column(Float)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    client_op_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[int] = mapped_column(Integer, default=now_ts)
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # nyom / talált tárgy adatlapja (#2)
@@ -254,6 +256,7 @@ class MissionEvent(Base):
     kind: Mapped[str] = mapped_column(String(32))
     actor: Mapped[str | None] = mapped_column(String(64), nullable=True)  # koordinátor vagy None = rendszer
     participant_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    client_op_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     text: Mapped[str] = mapped_column(Text)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lon: Mapped[float | None] = mapped_column(Float, nullable=True)
