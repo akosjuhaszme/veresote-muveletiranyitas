@@ -1,6 +1,6 @@
 # Közreműködés
 
-Köszönjük, hogy segítenél! Az alkalmazást élesben, valódi keresési bevetéseken használják, ezért a
+Köszönjük, hogy segítenél! Az alkalmazás valódi keresési bevetésekhez készül, ezért a
 biztonság és az adatvédelem minden más szempont előtt áll.
 
 ## Hibajelentés, javaslat
