@@ -37,7 +37,7 @@ a változtatásod ugyanezen licenc alatt kerüljön a projektbe.
 
 ## Contributing (English)
 
-The application is used in live search-and-rescue operations, so security and privacy come first.
+The application is built for live search-and-rescue operations, so security and privacy come first.
 
 - Report bugs and ideas as GitHub issues. Report **security issues privately** as described in
   [SECURITY.md](SECURITY.md).

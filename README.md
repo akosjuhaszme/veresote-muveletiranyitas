@@ -1,8 +1,9 @@
 # VeresÖTE Műveletirányítás
 
 Kutatás-mentéshez készült műveletirányító felület Zello Work rádióval: élő helyzetek, nyomvonalak,
-szektorok, lefedettség, rádiónapló és drónkép egy helyen. Élesben használja egy önkéntes tűzoltó
-egyesület. A helyadat GDPR-érzékeny; minden példány üzemeltetője adatkezelő.
+szektorok, lefedettség, rádiónapló és drónkép egy helyen. Egy önkéntes tűzoltó
+egyesület számára készül, gyakorlatokon teszteljük; éles bevetésen még nem használtuk.
+A helyadat GDPR-érzékeny; minden példány üzemeltetője adatkezelő.
 
 **Licenc:** AGPL-3.0 – lásd [LICENSE](LICENSE) · [English summary](README.en.md)
 
