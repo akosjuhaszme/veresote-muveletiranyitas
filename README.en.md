@@ -1,8 +1,8 @@
 # VeresÖTE Incident Command
 
 VeresÖTE Incident Command (Hungarian: *VeresÖTE Műveletirányítás*) is a web-based coordination interface for search-and-rescue operations using
-Zello Work radios. Its UI is Hungarian. The application is used in live operations by a volunteer
-firefighting association.
+Zello Work radios. Its UI is Hungarian. The application is developed for a volunteer
+firefighting association and tested in field exercises; it has not been used in a live operation yet.
 
 ## Features
 
